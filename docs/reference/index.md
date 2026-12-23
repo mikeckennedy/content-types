@@ -1,24 +1,17 @@
 # API Reference
 
-
 content-types is intentionally tiny: lookup functions for both directions (filename -\> type, and type -\> extension), the mapping table behind them, and a handful of precomputed shortcut constants for the most common formats.
-
 
 ## Forward lookup
 
-
 Map a filename, bare extension, Path, or URL to its MIME / content type.
-
 
 [get_content_type()](get_content_type.md#content_types.get_content_type)  
 Return the most specific, commonly accepted MIME type for a filename or extension.
 
-
 ## Reverse lookup
 
-
 Map a MIME / content type back to its file extension(s) -- the inverse of get_content_type.
-
 
 [guess_extension()](guess_extension.md#content_types.guess_extension)  
 Return the canonical file extension for a MIME / content type.
@@ -26,22 +19,16 @@ Return the canonical file extension for a MIME / content type.
 [guess_all_extensions()](guess_all_extensions.md#content_types.guess_all_extensions)  
 Return every known file extension for a MIME / content type, canonical first.
 
-
 ## Mapping data
 
-
 The underlying extension -\> content-type table (364 entries; keys have no leading dot).
-
 
 [EXTENSION_TO_CONTENT_TYPE](EXTENSION_TO_CONTENT_TYPE.md#content_types.EXTENSION_TO_CONTENT_TYPE)  
 The extension -\> content type table that every lookup reads from.
 
-
 ## Shortcut constants
 
-
 Precomputed content types for very common formats, exposed as module-level attributes.
-
 
 [webp](webp.md#content_types.webp)  
 The content type for `.webp` files: `image/webp`.

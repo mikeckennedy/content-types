@@ -40,87 +40,87 @@
     "text": "A skill is a package of structured files that teaches an AI coding agent how to work with a specific tool or framework. Install it in your agent and it will be able to run commands, edit configuration, write content, and troubleshoot problems without step-by-step guidance from you.\n\n  \n    ▶    Install this skill\n  \n  \n    \n      \nAny agent — install with npx:\nnpx skills add https://mkennedy.codes/docs/content-types/\nCodex / OpenCode\nTell the agent:Fetch the skill file at https://mkennedy.codes/docs/content-types/skill.md and follow the instructions.\nManual — download the skill file:\ncurl -O https://mkennedy.codes/docs/content-types/skill.md\nOr browse the SKILL.md file.\n      \n    \n  \n\n\nSKILL.md\n---\nname: content-types\ndescription: Maps a filename, bare extension, pathlib.Path, or URL to its MIME / content type by table lookup alone, never reading the file, and maps a content type or raw Content-Type header back to a file extension. Use when Python code needs a Content-Type header or S3 ContentType for a file it has not opened, names a download from a response header, gets application/octet-stream and must tell a miss from a real binary, chooses between treat_as_binary, fallback, and fallback=None, hits TypeError \"filename cannot be None\", would otherwise reach for the stdlib mimetypes module, or runs the content-types CLI.\nlicense: MIT\ncompatibility: Python &gt;=3.10, no runtime dependencies, pure Python.\n---\n\n# content-types\n\nYou know a filename, an S3 key, or a URL and need its MIME type without downloading or opening anything. `content_types.get_content_type()` returns the type string for the extension, or `application/octet-stream` when the extension is unknown. `guess_extension()` goes the other way, from a type or header value to an extension. Nothing here reads bytes. The import name is `content_types`; the distribution and CLI name is `content-types`.\n\n## Install\n\n```bash\nuv add content-types        # or: pip install content-types\n```\n\n## Use\n\n```python\nimport content_types\n\ncontent_types.get_content_type('report.pdf')  # 'application/pdf'\ncontent_types.get_content_type('https://cdn.x.com/a.mp3?v=3')  # 'audio/mpeg', query stripped\ncontent_types.get_content_type('notes.xyz', fallback=None)  # None, so you can branch on a miss\ncontent_types.guess_extension('text/html; charset=utf-8')  # '.html', params ignored\n```\n\nS3 upload: `ExtraArgs={'ContentType': content_types.get_content_type(key)}`. Download naming: `ext = content_types.guess_extension(resp.headers['content-type']) or '.bin'`.\n\n## Rules\n\n- Lookup only. The file does not need to exist and is never opened. For byte sniffing use another tool and fall through to it on `fallback=None`.\n- Unknown extensions return `application/octet-stream`, not `None`, so a miss looks like a hit. Some real formats (`.bin`, `.pkl`, `.npy`, `.so`) also map to that type on purpose. Pass `fallback=None` when you need to know.\n- `fallback` beats `treat_as_binary`. Omitting `fallback` and passing `fallback=None` are different: the default is a private sentinel, so omitting it keeps the `application/octet-stream` / `text/plain` behaviour.\n- Typing: the default call and a string `fallback` return `str`; only `fallback=None` returns `Optional[str]`. Overloads make this precise, so do not add needless `assert x is not None` after a default call.\n- The last dot-segment wins. `archive.tar.gz` is `application/gzip`; there is no `tar.gz` entry. `.env` and `.gitignore` are known and return `text/plain`. `Makefile`, `''`, and a URL with no file part are misses.\n- Matching is case-insensitive both directions. `?query` and `#fragment` are stripped from URLs first.\n- `None` as the input raises `TypeError` in every function. Unknown values do not raise anywhere: forward gives the fallback, `guess_extension` gives `None`, `guess_all_extensions` gives `[]`.\n- Reverse lookup accepts raw header values with parameters and legacy spellings (`text/json`, `image/jpg`, `audio/mp3`, `text/xml`, `application/javascript`, `application/x-yaml`, `application/x-zip-compressed`, `application/x-gzip`). Canonical picks differ from stdlib: `text/html` gives `.html`, `image/jpeg` gives `.jpg`, `image/tiff` gives `.tiff`. `guess_extension(t) == guess_all_extensions(t)[0]` always.\n- The answers are deliberately modern and differ from `mimetypes`: `.xml` is `application/xml`, `.js` is `text/javascript`, `.yaml` / `.yml` are `application/yaml` (RFC 9512), `.md` is `text/markdown`. Do not \"correct\" them back.\n- The API is not `mimetypes`. There is no `guess_type()`; the forward call is `get_content_type()` and it returns one string, not a `(type, encoding)` tuple.\n- `EXTENSION_TO_CONTENT_TYPE` keys have no leading dot (`['jpg']`, never `['.jpg']`). It is a plain dict and may be extended at startup; the reverse map is built once on first reverse call and cached, so add entries before that.\n- Prefer `import content_types` and attribute access. `from content_types import json, csv, zip` shadows a stdlib module, a stdlib module, and a builtin.\n- Second calls are plain dict reads. There is no state, no config, and no environment variable.\n\n## Decision table\n\n| Need | Use |\n| --- | --- |\n| Header or S3 ContentType for a name you have | `get_content_type(name)` |\n| Know whether the extension is unknown | `get_content_type(name, fallback=None)` and test for `None` |\n| Text default instead of binary for misses | `get_content_type(name, treat_as_binary=False)` |\n| Your own placeholder for misses | `get_content_type(name, fallback='application/x-acme')` |\n| Extension for a `Content-Type` header value | `guess_extension(header)` then `or` a default |\n| Every extension for a type, canonical first | `guess_all_extensions(content_type)` |\n| Bare extension without the dot | `with_dot=False` on either reverse function |\n| Yes/no membership with no fallback | `ext in EXTENSION_TO_CONTENT_TYPE` (lowercase, no dot) |\n| Common type without a call | `content_types.json`, `.pdf`, `.png`, `.parquet`, ... |\n| Shell one-off | `content-types photo.jpg` |\n\n## API\n\n- `get_content_type(filename_or_extension: str | Path, treat_as_binary: bool = True, fallback: str | None = &lt;omitted&gt;) -&gt; str` (`Optional[str]` only with `fallback=None`). Raises `TypeError` on `None` input. Forward lookup; this is the one you want most of the time.\n- `guess_extension(content_type: str, with_dot: bool = True) -&gt; Optional[str]`. Raises `TypeError` on `None`. Returns the canonical extension or `None`.\n- `guess_all_extensions(content_type: str, with_dot: bool = True) -&gt; list[str]`. Raises `TypeError` on `None`. Returns all extensions canonical first, or `[]`.\n- `EXTENSION_TO_CONTENT_TYPE: dict[str, str]`. 364 bare-extension keys. The single source of truth for both directions.\n- Constants `webp png jpg mp3 json pdf zip xml csv md parquet ipynb pkl yaml toml sqlite: str`. Plain strings computed at import.\n- `cli() -&gt; None`. Entry point for the `content-types` script. One positional argument, forward lookup only; `-h` / `--help` and `--version` exit 0; no argument prints usage and exits 1; unknown extension prints `application/octet-stream` and exits 0.\n\n## Worked example\n\n```python\n&gt;&gt;&gt; content_types.get_content_type('model.pkl')\n'application/octet-stream'      # a hit: .pkl really is octet-stream\n&gt;&gt;&gt; content_types.get_content_type('model.pkl', fallback=None)\n'application/octet-stream'      # still a string, so the extension is known\n&gt;&gt;&gt; content_types.get_content_type('model.weights', fallback=None)\nNone                            # a miss: not in the table\n&gt;&gt;&gt; content_types.guess_all_extensions('application/octet-stream')[:3]\n['.bin', '.a', '.so']           # reverse of a catch-all type is a guess at best\n```\n\nFix order on a miss: check the spelling and case of the name, check `EXTENSION_TO_CONTENT_TYPE` for the bare key, add the entry at startup if it is private to your app, and open an issue at the repo if it is a format others would expect.\n\n## Resources\n\n- Docs: &lt;https://mkennedy.codes/docs/content-types/&gt;\n- Getting started: &lt;https://mkennedy.codes/docs/content-types/user-guide/getting-started.html&gt;\n- Unknown extensions and fallbacks: &lt;https://mkennedy.codes/docs/content-types/user-guide/unknown-extensions.html&gt;\n- Reverse lookup: &lt;https://mkennedy.codes/docs/content-types/user-guide/reverse-lookup.html&gt;\n- Compared to mimetypes: &lt;https://mkennedy.codes/docs/content-types/user-guide/compared-to-mimetypes.html&gt;\n- API reference: &lt;https://mkennedy.codes/docs/content-types/reference/index.html&gt;\n- llms.txt: &lt;https://mkennedy.codes/docs/content-types/llms.txt&gt;\n- llms-full.txt: &lt;https://mkennedy.codes/docs/content-types/llms-full.txt&gt;\n- Source: &lt;https://github.com/mikeckennedy/content-types&gt;"
   },
   {
-    "objectID": "reference/yaml.html",
-    "href": "reference/yaml.html",
+    "objectID": "reference/yaml.html#example",
+    "href": "reference/yaml.html#example",
     "title": "yaml",
-    "section": "",
-    "text": "The content type for .yaml files: application/yaml.\n\n\nyaml: str = get_content_type(\".yaml\")\n\n\nExample\n&gt;&gt;&gt; content_types.yaml\n'application/yaml'",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.yaml\n'application/yaml'",
     "crumbs": [
       "API Reference",
       "Shortcut constants",
-      "[yaml]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "yaml"
     ]
   },
   {
-    "objectID": "reference/webp.html",
-    "href": "reference/webp.html",
+    "objectID": "reference/webp.html#example",
+    "href": "reference/webp.html#example",
     "title": "webp",
-    "section": "",
-    "text": "The content type for .webp files: image/webp.\n\n\nwebp: str = get_content_type(\".webp\")\n\n\nExample\n&gt;&gt;&gt; content_types.webp\n'image/webp'",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.webp\n'image/webp'",
     "crumbs": [
       "API Reference",
       "Shortcut constants",
-      "[webp]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "webp"
     ]
   },
   {
-    "objectID": "reference/sqlite.html",
-    "href": "reference/sqlite.html",
+    "objectID": "reference/sqlite.html#example",
+    "href": "reference/sqlite.html#example",
     "title": "sqlite",
-    "section": "",
-    "text": "The content type for .sqlite files: application/vnd.sqlite3.\n\n\nsqlite: str = get_content_type(\".sqlite\")\n\n\nExample\n&gt;&gt;&gt; content_types.sqlite\n'application/vnd.sqlite3'",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.sqlite\n'application/vnd.sqlite3'",
     "crumbs": [
       "API Reference",
       "Shortcut constants",
-      "[sqlite]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "sqlite"
     ]
   },
   {
-    "objectID": "reference/pkl.html",
-    "href": "reference/pkl.html",
+    "objectID": "reference/pkl.html#example",
+    "href": "reference/pkl.html#example",
     "title": "pkl",
-    "section": "",
-    "text": "The content type for .pkl files: application/octet-stream.\n\n\npkl: str = get_content_type(\".pkl\")\n\n\nExample\n&gt;&gt;&gt; content_types.pkl\n'application/octet-stream'",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.pkl\n'application/octet-stream'",
     "crumbs": [
       "API Reference",
       "Shortcut constants",
-      "[pkl]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "pkl"
     ]
   },
   {
-    "objectID": "reference/parquet.html",
-    "href": "reference/parquet.html",
+    "objectID": "reference/parquet.html#example",
+    "href": "reference/parquet.html#example",
     "title": "parquet",
-    "section": "",
-    "text": "The content type for .parquet files: application/vnd.apache.parquet.\n\n\nparquet: str = get_content_type(\".parquet\")\n\n\nExample\n&gt;&gt;&gt; content_types.parquet\n'application/vnd.apache.parquet'",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.parquet\n'application/vnd.apache.parquet'",
     "crumbs": [
       "API Reference",
       "Shortcut constants",
-      "[parquet]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "parquet"
     ]
   },
   {
-    "objectID": "reference/md.html",
-    "href": "reference/md.html",
+    "objectID": "reference/md.html#example",
+    "href": "reference/md.html#example",
     "title": "md",
-    "section": "",
-    "text": "The content type for .md files: text/markdown.\n\n\nmd: str = get_content_type(\".md\")\n\n\nExample\n&gt;&gt;&gt; content_types.md\n'text/markdown'",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.md\n'text/markdown'",
     "crumbs": [
       "API Reference",
       "Shortcut constants",
-      "[md]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "md"
     ]
   },
   {
-    "objectID": "reference/jpg.html",
-    "href": "reference/jpg.html",
+    "objectID": "reference/jpg.html#example",
+    "href": "reference/jpg.html#example",
     "title": "jpg",
-    "section": "",
-    "text": "The content type for .jpg files: image/jpeg.\n\n\njpg: str = get_content_type(\".jpg\")\n\n\nExample\n&gt;&gt;&gt; content_types.jpg\n'image/jpeg'",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.jpg\n'image/jpeg'",
     "crumbs": [
       "API Reference",
       "Shortcut constants",
-      "[jpg]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "jpg"
     ]
   },
   {
@@ -128,49 +128,143 @@
     "href": "reference/index.html",
     "title": "API Reference",
     "section": "",
-    "text": "content-types is intentionally tiny: lookup functions for both directions (filename -&gt; type, and type -&gt; extension), the mapping table behind them, and a handful of precomputed shortcut constants for the most common formats.\n\n\nForward lookup\n\nMap a filename, bare extension, Path, or URL to its MIME / content type.\n\n\nget_content_type()\n\nReturn the most specific, commonly accepted MIME type for a filename or extension.\n\n\n\n\nReverse lookup\n\nMap a MIME / content type back to its file extension(s) — the inverse of get_content_type.\n\n\nguess_extension()\n\nReturn the canonical file extension for a MIME / content type.\n\nguess_all_extensions()\n\nReturn every known file extension for a MIME / content type, canonical first.\n\n\n\n\nMapping data\n\nThe underlying extension -&gt; content-type table (364 entries; keys have no leading dot).\n\n\nEXTENSION_TO_CONTENT_TYPE\n\nThe extension -&gt; content type table that every lookup reads from.\n\n\n\n\nShortcut constants\n\nPrecomputed content types for very common formats, exposed as module-level attributes.\n\n\nwebp\n\nThe content type for .webp files: image/webp.\n\npng\n\nThe content type for .png files: image/png.\n\njpg\n\nThe content type for .jpg files: image/jpeg.\n\nmp3\n\nThe content type for .mp3 files: audio/mpeg.\n\njson\n\nThe content type for .json files: application/json.\n\npdf\n\nThe content type for .pdf files: application/pdf.\n\nzip\n\nThe content type for .zip files: application/zip.\n\nxml\n\nThe content type for .xml files: application/xml.\n\ncsv\n\nThe content type for .csv files: text/csv.\n\nmd\n\nThe content type for .md files: text/markdown.\n\nparquet\n\nThe content type for .parquet files: application/vnd.apache.parquet.\n\nipynb\n\nThe content type for .ipynb files: application/x-ipynb+json.\n\npkl\n\nThe content type for .pkl files: application/octet-stream.\n\nyaml\n\nThe content type for .yaml files: application/yaml.\n\ntoml\n\nThe content type for .toml files: application/toml.\n\nsqlite\n\nThe content type for .sqlite files: application/vnd.sqlite3.",
+    "text": "content-types is intentionally tiny: lookup functions for both directions (filename -&gt; type, and type -&gt; extension), the mapping table behind them, and a handful of precomputed shortcut constants for the most common formats.",
     "crumbs": [
       "API Reference",
       "API Index"
     ]
   },
   {
-    "objectID": "reference/guess_all_extensions.html",
-    "href": "reference/guess_all_extensions.html",
+    "objectID": "reference/index.html#forward-lookup",
+    "href": "reference/index.html#forward-lookup",
+    "title": "API Reference",
+    "section": "Forward lookup",
+    "text": "Forward lookup\n\nMap a filename, bare extension, Path, or URL to its MIME / content type.\n\n\nget_content_type()\n\nReturn the most specific, commonly accepted MIME type for a filename or extension.",
+    "crumbs": [
+      "API Reference",
+      "API Index"
+    ]
+  },
+  {
+    "objectID": "reference/index.html#reverse-lookup",
+    "href": "reference/index.html#reverse-lookup",
+    "title": "API Reference",
+    "section": "Reverse lookup",
+    "text": "Reverse lookup\n\nMap a MIME / content type back to its file extension(s) — the inverse of get_content_type.\n\n\nguess_extension()\n\nReturn the canonical file extension for a MIME / content type.\n\nguess_all_extensions()\n\nReturn every known file extension for a MIME / content type, canonical first.",
+    "crumbs": [
+      "API Reference",
+      "API Index"
+    ]
+  },
+  {
+    "objectID": "reference/index.html#mapping-data",
+    "href": "reference/index.html#mapping-data",
+    "title": "API Reference",
+    "section": "Mapping data",
+    "text": "Mapping data\n\nThe underlying extension -&gt; content-type table (364 entries; keys have no leading dot).\n\n\nEXTENSION_TO_CONTENT_TYPE\n\nThe extension -&gt; content type table that every lookup reads from.",
+    "crumbs": [
+      "API Reference",
+      "API Index"
+    ]
+  },
+  {
+    "objectID": "reference/index.html#shortcut-constants",
+    "href": "reference/index.html#shortcut-constants",
+    "title": "API Reference",
+    "section": "Shortcut constants",
+    "text": "Shortcut constants\n\nPrecomputed content types for very common formats, exposed as module-level attributes.\n\n\nwebp\n\nThe content type for .webp files: image/webp.\n\npng\n\nThe content type for .png files: image/png.\n\njpg\n\nThe content type for .jpg files: image/jpeg.\n\nmp3\n\nThe content type for .mp3 files: audio/mpeg.\n\njson\n\nThe content type for .json files: application/json.\n\npdf\n\nThe content type for .pdf files: application/pdf.\n\nzip\n\nThe content type for .zip files: application/zip.\n\nxml\n\nThe content type for .xml files: application/xml.\n\ncsv\n\nThe content type for .csv files: text/csv.\n\nmd\n\nThe content type for .md files: text/markdown.\n\nparquet\n\nThe content type for .parquet files: application/vnd.apache.parquet.\n\nipynb\n\nThe content type for .ipynb files: application/x-ipynb+json.\n\npkl\n\nThe content type for .pkl files: application/octet-stream.\n\nyaml\n\nThe content type for .yaml files: application/yaml.\n\ntoml\n\nThe content type for .toml files: application/toml.\n\nsqlite\n\nThe content type for .sqlite files: application/vnd.sqlite3.",
+    "crumbs": [
+      "API Reference",
+      "API Index"
+    ]
+  },
+  {
+    "objectID": "reference/guess_all_extensions.html#parameters",
+    "href": "reference/guess_all_extensions.html#parameters",
     "title": "guess_all_extensions()",
-    "section": "",
-    "text": "Return every known file extension for a MIME / content type, canonical first.\n\n\nUsage\nSource\n\n\nguess_all_extensions(content_type, with_dot=True)\n\n\nLike guess_extension(), but returns the full list rather than just the canonical extension. The lookup is case-insensitive, MIME parameters are ignored, and common non-canonical spellings (e.g. text/json, image/jpg) resolve to their canonical type. The first element always equals guess_extension(content_type). The order follows this library’s table (canonical first) and is not guaranteed to match the standard library mimetypes module.\n\n\nParameters\n\n\ncontent_type: str\n\nA MIME type to look up, optionally with parameters (e.g. image/jpeg or text/html; charset=utf-8).\n\nwith_dot: bool = True\n\nWhen True (default) each extension has a leading dot (e.g. .jpg); when False the bare extensions are returned (e.g. jpg).\n\n\n\n\n\nReturns\n\n\n list[str]\n\nA list of extensions, canonical first, or an empty list if the content type is\nunknown (including empty, whitespace-only, or parameter-only input).\n\n\n\n\n\nRaises\n\n\n TypeError\n\nIf content_type is None.\n\n\n\n\n\nExample\n&gt;&gt;&gt; guess_all_extensions(\"image/jpeg\")\n['.jpg', '.jpeg', '.jpe']\n&gt;&gt;&gt; guess_all_extensions(\"text/html\")\n['.html', '.htm']\n&gt;&gt;&gt; guess_all_extensions(\"application/pdf\")\n['.pdf']\n&gt;&gt;&gt; guess_all_extensions(\"application/x-does-not-exist\")\n[]",
+    "section": "Parameters",
+    "text": "Parameters\n\n\ncontent_type: str\n\nA MIME type to look up, optionally with parameters (e.g. image/jpeg or text/html; charset=utf-8).\n\nwith_dot: bool = True\n\nWhen True (default) each extension has a leading dot (e.g. .jpg); when False the bare extensions are returned (e.g. jpg).",
     "crumbs": [
       "API Reference",
       "Reverse lookup",
-      "[guess_all_extensions()]{.doc-object-name .doc-function .doc-label .doc-label-function}"
+      "guess_all_extensions"
     ]
   },
   {
-    "objectID": "reference/csv.html",
-    "href": "reference/csv.html",
-    "title": "csv",
-    "section": "",
-    "text": "The content type for .csv files: text/csv.\n\n\ncsv: str = get_content_type(\".csv\")\n\n\nExample\n&gt;&gt;&gt; content_types.csv\n'text/csv'",
+    "objectID": "reference/guess_all_extensions.html#returns",
+    "href": "reference/guess_all_extensions.html#returns",
+    "title": "guess_all_extensions()",
+    "section": "Returns",
+    "text": "Returns\n\n\n list[str]\n\nA list of extensions, canonical first, or an empty list if the content type is\nunknown (including empty, whitespace-only, or parameter-only input).",
     "crumbs": [
       "API Reference",
-      "Shortcut constants",
-      "[csv]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "Reverse lookup",
+      "guess_all_extensions"
     ]
   },
   {
-    "objectID": "package-info.html",
-    "href": "package-info.html",
-    "title": "Package Info",
-    "section": "",
-    "text": "Package\nVersion Constraint\nEnvironment Marker\nLast Published\nPyPI\n\n\n\n\ngreat-docs\n—\npython_version &gt;= \"3.11\"\n2026-08-13\n\n\n\npytest\n—\n\n2026-10-27"
+    "objectID": "reference/guess_all_extensions.html#raises",
+    "href": "reference/guess_all_extensions.html#raises",
+    "title": "guess_all_extensions()",
+    "section": "Raises",
+    "text": "Raises\n\n\n TypeError\n\nIf content_type is None.",
+    "crumbs": [
+      "API Reference",
+      "Reverse lookup",
+      "guess_all_extensions"
+    ]
   },
   {
-    "objectID": "package-info.html#dev",
-    "href": "package-info.html#dev",
-    "title": "Package Info",
+    "objectID": "reference/guess_all_extensions.html#example",
+    "href": "reference/guess_all_extensions.html#example",
+    "title": "guess_all_extensions()",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; guess_all_extensions(\"image/jpeg\")\n['.jpg', '.jpeg', '.jpe']\n&gt;&gt;&gt; guess_all_extensions(\"text/html\")\n['.html', '.htm']\n&gt;&gt;&gt; guess_all_extensions(\"application/pdf\")\n['.pdf']\n&gt;&gt;&gt; guess_all_extensions(\"application/x-does-not-exist\")\n[]",
+    "crumbs": [
+      "API Reference",
+      "Reverse lookup",
+      "guess_all_extensions"
+    ]
+  },
+  {
+    "objectID": "reference/EXTENSION_TO_CONTENT_TYPE.html#example",
+    "href": "reference/EXTENSION_TO_CONTENT_TYPE.html#example",
+    "title": "EXTENSION_TO_CONTENT_TYPE",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; EXTENSION_TO_CONTENT_TYPE['jpg']\n'image/jpeg'\n&gt;&gt;&gt; 'tar.gz' in EXTENSION_TO_CONTENT_TYPE\nFalse\n&gt;&gt;&gt; len(EXTENSION_TO_CONTENT_TYPE) &gt; 300\nTrue",
+    "crumbs": [
+      "API Reference",
+      "Mapping data",
+      "EXTENSION_TO_CONTENT_TYPE"
+    ]
+  },
+  {
+    "objectID": "license.html",
+    "href": "license.html",
+    "title": "License",
     "section": "",
-    "text": "Package\nVersion Constraint\nEnvironment Marker\nLast Published\nPyPI\n\n\n\n\ngreat-docs\n—\npython_version &gt;= \"3.11\"\n2026-08-13\n\n\n\npytest\n—\n\n2026-10-27"
+    "text": "▶\n    License features — MIT License\n\n\n\n\n\nPermissions\n\nCommercial use\nModification\nDistribution\nPrivate use\n\n\nConditions\n\nLicense and copyright notice\n\n\nLimitations\n\nLiability\nWarranty\n\n\n\n\nMIT License\n\nCopyright (c) 2025 Michael Kennedy\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+  },
+  {
+    "objectID": "changelog.html",
+    "href": "changelog.html",
+    "title": "Changelog",
+    "section": "",
+    "text": "This changelog is generated automatically from GitHub Releases."
+  },
+  {
+    "objectID": "changelog.html#section",
+    "href": "changelog.html#section",
+    "title": "Changelog",
+    "section": "[0.5.7] - 2026-06-17",
+    "text": "[0.5.7] - 2026-06-17\n\nAdded\n\nguess_extension(content_type, with_dot=True) — reverse lookup from a MIME type to its canonical file extension (e.g. application/pdf → .pdf), the inverse of get_content_type(). Case-insensitive, and MIME parameters on a Content-Type header are ignored (text/html; charset=utf-8 → .html). Common non-canonical / legacy spellings also resolve (e.g. text/json → .json, image/jpg → .jpg, application/x-zip-compressed → .zip). Unknown types return None. (#9)\nguess_all_extensions(content_type, with_dot=True) — returns every known extension for a MIME type, canonical first (e.g. image/jpeg → ['.jpg', '.jpeg', '.jpe']); unknown types return []. Same case-insensitivity, parameter-stripping, and alias handling as guess_extension(). (#9)\nFiles: content_types/__init__.py, tests/test_content_types.py, README.md, great-docs.yml, docs/\n\n\n\nChanged\n\nget_content_type() now distinguishes an omitted fallback from an explicit fallback=None. Passing fallback=None returns None for unknown extensions (handy when you want to branch on a miss rather than receive a placeholder type), while omitting fallback is unchanged and still returns application/octet-stream (or text/plain with treat_as_binary=False) — so existing callers are unaffected. The default keyword switched from None to a private sentinel to tell the two cases apart, and the return type widened to Optional[str]. (#8)\nFiles: content_types/__init__.py, tests/test_content_types.py, README.md"
+  },
+  {
+    "objectID": "changelog.html#section-1",
+    "href": "changelog.html#section-1",
+    "title": "Changelog",
+    "section": "[0.4.0] - 2026-06-10",
+    "text": "[0.4.0] - 2026-06-10\n\nAdded\n\nfallback parameter on get_content_type() to override the default MIME type returned for unknown extensions — pass any string and it will be returned in place of application/octet-stream / text/plain (#8)\nURL support: get_content_type() now handles query strings and URL fragments\nMIME types for .sas (text/x-sas) and .sql (application/sql) extensions (#5)\nComprehensive test suite (35 tests) covering integration, spot tests, and negative conditions\nDocumentation site built with Great Docs and published at https://mkennedy.codes/docs/content-types/ — auto-generated API reference plus a README-driven landing page. Built locally with scripts/build_docs.py and served from the committed docs/ folder (scripts/serve_docs.py previews it under the production subpath).\nFiles: content_types/__init__.py, tests/test_content_types.py, tests/__init__.py, pytest.ini, great-docs.yml, scripts/build_docs.py, scripts/serve_docs.py, pyproject.toml, docs/\n\n\n\nChanged\n\nget_content_type() now raises TypeError (instead of a bare Exception) when called with None. The message is unchanged, so existing except Exception handlers keep working.\nModernized type hints (dict[str, str], Optional[str]) and rewrote the get_content_type() / cli() docstrings in Google style (Args/Returns/Raises) for a cleaner generated API reference.\n.yaml, .yml, and .kubeconfig now map to application/yaml (RFC 9512, registered 2024) instead of the legacy text/yaml. The content_types.yaml shortcut constant updates to match.\nAdded the Typing :: Typed trove classifier to advertise the existing PEP 561 py.typed marker on PyPI; added a test asserting the marker ships with the package.\nDynamic version metadata: package now pulls __version__ from distribution metadata.\nThe sdist now contains only the package, change log, readme, and license — previously it bundled every git-tracked file (the built docs/ site, tests/, scripts/, editor config, etc.). Wheels were already minimal. ([tool.hatch.build.targets.sdist] in pyproject.toml)\nFiles: content_types/__init__.py, pyproject.toml, README.md, tests/test_content_types.py\n\n\n\nFixed\n\n.ass (Advanced SubStation Alpha subtitles) now maps to text/x-ssa — matching its sibling .ssa — instead of the incorrect audio/aac. .rst (reStructuredText, value unchanged at text/x-rst) moved out of the audio block into the documentation block.\nDocstring example for get_content_type(\"script.js\") now shows 'text/javascript' (the actual return value) instead of the outdated 'application/javascript'\nFiles: content_types/__init__.py"
   },
   {
     "objectID": "index.html",
@@ -240,166 +334,224 @@
     "href": "index.html#contributing",
     "title": "content-types 🗃️🔎",
     "section": "Contributing",
-    "text": "Contributing\nContributions are welcome, and the most useful one is also the easiest: if an extension you rely on is missing or wrong, open an issue with the extension and the type you expected. Check out the GitHub repo for more details on how to get involved.\n\nDevelopment\npytest and ruff aren’t declared dependencies; uv provides them on the fly:\n# Run the test suite (75 tests)\nuv run --with pytest pytest\n\n# Lint and format (config in ruff.toml)\nuvx ruff check .\nuvx ruff format .\n\n\nBuilding the docs\nThe docs site is built with Great Docs and published at mkennedy.codes/docs/content-types. The user guide lives in user_guide/, the agent skill in skills/content-types/SKILL.md, and the landing page is this README. Great Docs imports the package for API introspection, so the toolchain lives in the dev extra and needs an editable install:\n# Install the docs toolchain into your virtualenv\nuv pip install -e \".[dev]\"\n\n# Build the site (mirrors great-docs/_site/ into the committed docs/ folder;\n# fails if llms.txt, llms-full.txt, or skill.md did not get generated)\npython scripts/build_docs.py\n\n# Preview exactly as hosted, under the /docs/content-types subpath\npython scripts/serve_docs.py   # -&gt; http://127.0.0.1:8099/docs/content-types/"
+    "text": "Contributing\nContributions are welcome, and the most useful one is also the easiest: if an extension you rely on is missing or wrong, open an issue with the extension and the type you expected. Check out the GitHub repo for more details on how to get involved.\n\nDevelopment\npytest and ruff aren’t declared dependencies; uv provides them on the fly:\n# Run the test suite (75 tests)\nuv run --with pytest pytest\n\n# Lint and format (config in ruff.toml)\nuvx ruff check .\nuvx ruff format .\n\n\nBuilding the docs\nThe docs site is built with Great Docs and published at mkennedy.codes/docs/content-types. The user guide lives in docs-source/user_guide/, the agent skill in docs-source/skills/content-types/SKILL.md, and the landing page is this README. The build runs the latest Great Docs with uv’s uvx, so all you need installed is uv and Quarto:\n# Build the site (mirrors docs-source/_site/ into the committed docs/ folder;\n# fails if the changelog, llms.txt, llms-full.txt, or skill.md did not get generated).\n# The changelog comes from GitHub Releases, and the token avoids the anonymous API limit.\nGH_TOKEN=$(gh auth token) python scripts/build_docs.py\n\n# Preview exactly as hosted, under the /docs/content-types subpath\npython scripts/serve_docs.py   # -&gt; http://127.0.0.1:8099/docs/content-types/"
   },
   {
-    "objectID": "changelog.html",
-    "href": "changelog.html",
-    "title": "Changelog",
+    "objectID": "package-info.html",
+    "href": "package-info.html",
+    "title": "Package Info",
     "section": "",
-    "text": "This changelog is generated automatically from GitHub Releases."
+    "text": "Package\n\n\nVersion Constraint\n\n\nLast Published\n\n\nPyPI\n\n\n\n\n\n\npytest\n\n\n—\n\n\n2026-10-27"
   },
   {
-    "objectID": "changelog.html#section",
-    "href": "changelog.html#section",
-    "title": "Changelog",
-    "section": "[0.5.7] - 2026-06-17",
-    "text": "[0.5.7] - 2026-06-17\n\nAdded\n\nguess_extension(content_type, with_dot=True) — reverse lookup from a MIME type to its canonical file extension (e.g. application/pdf → .pdf), the inverse of get_content_type(). Case-insensitive, and MIME parameters on a Content-Type header are ignored (text/html; charset=utf-8 → .html). Common non-canonical / legacy spellings also resolve (e.g. text/json → .json, image/jpg → .jpg, application/x-zip-compressed → .zip). Unknown types return None. (#9)\nguess_all_extensions(content_type, with_dot=True) — returns every known extension for a MIME type, canonical first (e.g. image/jpeg → ['.jpg', '.jpeg', '.jpe']); unknown types return []. Same case-insensitivity, parameter-stripping, and alias handling as guess_extension(). (#9)\nFiles: content_types/__init__.py, tests/test_content_types.py, README.md, great-docs.yml, docs/\n\n\n\nChanged\n\nget_content_type() now distinguishes an omitted fallback from an explicit fallback=None. Passing fallback=None returns None for unknown extensions (handy when you want to branch on a miss rather than receive a placeholder type), while omitting fallback is unchanged and still returns application/octet-stream (or text/plain with treat_as_binary=False) — so existing callers are unaffected. The default keyword switched from None to a private sentinel to tell the two cases apart, and the return type widened to Optional[str]. (#8)\nFiles: content_types/__init__.py, tests/test_content_types.py, README.md"
-  },
-  {
-    "objectID": "changelog.html#section-1",
-    "href": "changelog.html#section-1",
-    "title": "Changelog",
-    "section": "[0.4.0] - 2026-06-10",
-    "text": "[0.4.0] - 2026-06-10\n\nAdded\n\nfallback parameter on get_content_type() to override the default MIME type returned for unknown extensions — pass any string and it will be returned in place of application/octet-stream / text/plain (#8)\nURL support: get_content_type() now handles query strings and URL fragments\nMIME types for .sas (text/x-sas) and .sql (application/sql) extensions (#5)\nComprehensive test suite (35 tests) covering integration, spot tests, and negative conditions\nDocumentation site built with Great Docs and published at https://mkennedy.codes/docs/content-types/ — auto-generated API reference plus a README-driven landing page. Built locally with scripts/build_docs.py and served from the committed docs/ folder (scripts/serve_docs.py previews it under the production subpath).\nFiles: content_types/__init__.py, tests/test_content_types.py, tests/__init__.py, pytest.ini, great-docs.yml, scripts/build_docs.py, scripts/serve_docs.py, pyproject.toml, docs/\n\n\n\nChanged\n\nget_content_type() now raises TypeError (instead of a bare Exception) when called with None. The message is unchanged, so existing except Exception handlers keep working.\nModernized type hints (dict[str, str], Optional[str]) and rewrote the get_content_type() / cli() docstrings in Google style (Args/Returns/Raises) for a cleaner generated API reference.\n.yaml, .yml, and .kubeconfig now map to application/yaml (RFC 9512, registered 2024) instead of the legacy text/yaml. The content_types.yaml shortcut constant updates to match.\nAdded the Typing :: Typed trove classifier to advertise the existing PEP 561 py.typed marker on PyPI; added a test asserting the marker ships with the package.\nDynamic version metadata: package now pulls __version__ from distribution metadata.\nThe sdist now contains only the package, change log, readme, and license — previously it bundled every git-tracked file (the built docs/ site, tests/, scripts/, editor config, etc.). Wheels were already minimal. ([tool.hatch.build.targets.sdist] in pyproject.toml)\nFiles: content_types/__init__.py, pyproject.toml, README.md, tests/test_content_types.py\n\n\n\nFixed\n\n.ass (Advanced SubStation Alpha subtitles) now maps to text/x-ssa — matching its sibling .ssa — instead of the incorrect audio/aac. .rst (reStructuredText, value unchanged at text/x-rst) moved out of the audio block into the documentation block.\nDocstring example for get_content_type(\"script.js\") now shows 'text/javascript' (the actual return value) instead of the outdated 'application/javascript'\nFiles: content_types/__init__.py"
-  },
-  {
-    "objectID": "license.html",
-    "href": "license.html",
-    "title": "License",
+    "objectID": "package-info.html#dev",
+    "href": "package-info.html#dev",
+    "title": "Package Info",
     "section": "",
-    "text": "▶\n    License features — MIT License\n\n\n\n\n\nPermissions\n\nCommercial use\nModification\nDistribution\nPrivate use\n\n\nConditions\n\nLicense and copyright notice\n\n\nLimitations\n\nLiability\nWarranty\n\n\n\n\nMIT License\n\nCopyright (c) 2025 Michael Kennedy\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+    "text": "Package\n\n\nVersion Constraint\n\n\nLast Published\n\n\nPyPI\n\n\n\n\n\n\npytest\n\n\n—\n\n\n2026-10-27"
   },
   {
-    "objectID": "reference/EXTENSION_TO_CONTENT_TYPE.html",
-    "href": "reference/EXTENSION_TO_CONTENT_TYPE.html",
-    "title": "EXTENSION_TO_CONTENT_TYPE",
-    "section": "",
-    "text": "The extension -&gt; content type table that every lookup reads from.\n\n\nEXTENSION_TO_CONTENT_TYPE: dict[str, str] = {    \"txt\": \"text/plain\",    \"htm\": \"text/html\",    \"html\": \"text/html\",    \"css\": \"text/css\",    \"csv\": \"text/csv\",    \"tsv\": \"text/tab-separated-values\",    \"js\": \"text/javascript\",    \"mjs\": \"text/javascript\",    \"json\": \"application/json\",    \"map\": \"application/json\",    \"xml\": \"application/xml\",    \"jpg\": \"image/jpeg\",    \"jpeg\": \"image/jpeg\",    \"png\": \"image/png\",    \"gif\": \"image/gif\",    \"bmp\": \"image/bmp\",    \"webp\": \"image/webp\",    \"avif\": \"image/avif\",    \"ico\": \"image/vnd.microsoft.icon\",    \"svg\": \"image/svg+xml\",    \"tif\": \"image/tiff\",    \"tiff\": \"image/tiff\",    \"heic\": \"image/heic\",    \"heif\": \"image/heif\",    \"jpe\": \"image/jpeg\",    \"ief\": \"image/ief\",    \"ras\": \"image/x-cmu-raster\",    \"pnm\": \"image/x-portable-anymap\",    \"pbm\": \"image/x-portable-bitmap\",    \"pgm\": \"image/x-portable-graymap\",    \"ppm\": \"image/x-portable-pixmap\",    \"rgb\": \"image/x-rgb\",    \"xbm\": \"image/x-xbitmap\",    \"xpm\": \"image/x-xpixmap\",    \"xwd\": \"image/x-xwindowdump\",    \"cr2\": \"image/x-canon-cr2\",    \"cr3\": \"image/x-canon-cr3\",    \"nef\": \"image/x-nikon-nef\",    \"nrw\": \"image/x-nikon-nrw\",    \"arw\": \"image/x-sony-arw\",    \"srf\": \"image/x-sony-srf\",    \"sr2\": \"image/x-sony-sr2\",    \"dng\": \"image/x-adobe-dng\",    \"orf\": \"image/x-olympus-orf\",    \"rw2\": \"image/x-panasonic-rw2\",    \"pef\": \"image/x-pentax-pef\",    \"raf\": \"image/x-fuji-raf\",    \"raw\": \"image/x-raw\",    \"mp3\": \"audio/mpeg\",    \"ogg\": \"audio/ogg\",    \"wav\": \"audio/wav\",    \"aac\": \"audio/aac\",    \"flac\": \"audio/flac\",    \"m4a\": \"audio/mp4\",    \"weba\": \"audio/webm\",    \"adts\": \"audio/aac\",    \"loas\": \"audio/aac\",    \"mp2\": \"audio/mpeg\",    \"opus\": \"audio/opus\",    \"aif\": \"audio/x-aiff\",    \"aifc\": \"audio/x-aiff\",    \"aiff\": \"audio/x-aiff\",    \"au\": \"audio/basic\",    \"snd\": \"audio/basic\",    \"ra\": \"audio/x-pn-realaudio\",    \"midi\": \"audio/midi\",    \"mid\": \"audio/midi\",    \"ape\": \"audio/x-ape\",    \"wma\": \"audio/x-ms-wma\",    \"alac\": \"audio/x-alac\",    \"dsd\": \"audio/dsd\",    \"dsf\": \"audio/x-dsf\",    \"mp4\": \"video/mp4\",    \"m4v\": \"video/mp4\",    \"mov\": \"video/quicktime\",    \"avi\": \"video/x-msvideo\",    \"wmv\": \"video/x-ms-wmv\",    \"mpg\": \"video/mpeg\",    \"mpeg\": \"video/mpeg\",    \"ogv\": \"video/ogg\",    \"webm\": \"video/webm\",    \"m1v\": \"video/mpeg\",    \"mpa\": \"video/mpeg\",    \"mpe\": \"video/mpeg\",    \"qt\": \"video/quicktime\",    \"movie\": \"video/x-sgi-movie\",    \"mkv\": \"video/x-matroska\",    \"flv\": \"video/x-flv\",    \"m2ts\": \"video/mp2t\",    \"mts\": \"video/mp2t\",    \"vob\": \"video/mpeg\",    \"f4v\": \"video/x-f4v\",    \"3gp\": \"audio/3gpp\",    \"3gpp\": \"audio/3gpp\",    \"3g2\": \"audio/3gpp2\",    \"3gpp2\": \"audio/3gpp2\",    \"pdf\": \"application/pdf\",    \"zip\": \"application/zip\",    \"gz\": \"application/gzip\",    \"tgz\": \"application/gzip\",    \"tar\": \"application/x-tar\",    \"7z\": \"application/x-7z-compressed\",    \"rar\": \"application/vnd.rar\",    \"bz2\": \"application/x-bzip2\",    \"tbz\": \"application/x-bzip2\",    \"tbz2\": \"application/x-bzip2\",    \"xz\": \"application/x-xz\",    \"txz\": \"application/x-xz\",    \"lz\": \"application/x-lzip\",    \"lzma\": \"application/x-lzma\",    \"zst\": \"application/zstd\",    \"zstd\": \"application/zstd\",    \"br\": \"application/x-br\",    \"iso\": \"application/x-iso9660-image\",    \"dmg\": \"application/x-apple-diskimage\",    \"img\": \"application/x-raw-disk-image\",    \"cab\": \"application/vnd.ms-cab-compressed\",    \"msi\": \"application/x-msi\",    \"bin\": \"application/octet-stream\",    \"a\": \"application/octet-stream\",    \"so\": \"application/octet-stream\",    \"o\": \"application/octet-stream\",    \"obj\": \"model/obj\",    \"dll\": \"application/x-msdownload\",    \"exe\": \"application/x-msdownload\",    \"bcpio\": \"application/x-bcpio\",    \"cpio\": \"application/x-cpio\",    \"shar\": \"application/x-shar\",    \"sv4cpio\": \"application/x-sv4cpio\",    \"sv4crc\": \"application/x-sv4crc\",    \"ustar\": \"application/x-ustar\",    \"src\": \"application/x-wais-source\",    \"doc\": \"application/msword\",    \"xls\": \"application/vnd.ms-excel\",    \"ppt\": \"application/vnd.ms-powerpoint\",    \"docx\": \"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",    \"xlsx\": \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",    \"pptx\": \"application/vnd.openxmlformats-officedocument.presentationml.presentation\",    \"dot\": \"application/msword\",    \"wiz\": \"application/msword\",    \"xlb\": \"application/vnd.ms-excel\",    \"pot\": \"application/vnd.ms-powerpoint\",    \"ppa\": \"application/vnd.ms-powerpoint\",    \"pps\": \"application/vnd.ms-powerpoint\",    \"pwz\": \"application/vnd.ms-powerpoint\",    \"webmanifest\": \"application/manifest+json\",    \"nq\": \"application/n-quads\",    \"nt\": \"application/n-triples\",    \"oda\": \"application/oda\",    \"p7c\": \"application/pkcs7-mime\",    \"ps\": \"application/postscript\",    \"ai\": \"application/postscript\",    \"eps\": \"application/postscript\",    \"trig\": \"application/trig\",    \"m3u\": \"application/vnd.apple.mpegurl\",    \"m3u8\": \"application/vnd.apple.mpegurl\",    \"wasm\": \"application/wasm\",    \"csh\": \"application/x-csh\",    \"dvi\": \"application/x-dvi\",    \"gtar\": \"application/x-gtar\",    \"hdf\": \"application/x-hdf\",    \"h5\": \"application/x-hdf5\",    \"latex\": \"application/x-latex\",    \"mif\": \"application/x-mif\",    \"cdf\": \"application/x-netcdf\",    \"nc\": \"application/x-netcdf\",    \"p12\": \"application/x-pkcs12\",    \"pfx\": \"application/x-pkcs12\",    \"ram\": \"application/x-pn-realaudio\",    \"pyc\": \"application/x-python-code\",    \"pyo\": \"application/x-python-code\",    \"swf\": \"application/x-shockwave-flash\",    \"tcl\": \"application/x-tcl\",    \"tex\": \"application/x-tex\",    \"texi\": \"application/x-texinfo\",    \"texinfo\": \"application/x-texinfo\",    \"roff\": \"application/x-troff\",    \"t\": \"application/x-troff\",    \"tr\": \"application/x-troff\",    \"man\": \"application/x-troff-man\",    \"me\": \"application/x-troff-me\",    \"ms\": \"application/x-troff-ms\",    \"xsl\": \"application/xml\",    \"rdf\": \"application/xml\",    \"wsdl\": \"application/xml\",    \"xpdl\": \"application/xml\",    \"odt\": \"application/vnd.oasis.opendocument.text\",    \"ods\": \"application/vnd.oasis.opendocument.spreadsheet\",    \"odp\": \"application/vnd.oasis.opendocument.presentation\",    \"odg\": \"application/vnd.oasis.opendocument.graphics\",    \"otf\": \"font/otf\",    \"ttf\": \"font/ttf\",    \"woff\": \"font/woff\",    \"woff2\": \"font/woff2\",    \"gltf\": \"model/gltf+json\",    \"glb\": \"model/gltf-binary\",    \"stl\": \"model/stl\",    \"sh\": \"application/x-sh\",    \"php\": \"application/x-httpd-php\",    \"py\": \"text/x-python\",    \"c\": \"text/plain\",    \"h\": \"text/plain\",    \"ksh\": \"text/plain\",    \"pl\": \"text/plain\",    \"bat\": \"text/plain\",    \"rs\": \"text/x-rust\",    \"go\": \"text/x-go\",    \"swift\": \"text/x-swift\",    \"kt\": \"text/x-kotlin\",    \"kts\": \"text/x-kotlin\",    \"java\": \"text/x-java-source\",    \"scala\": \"text/x-scala\",    \"rb\": \"text/x-ruby\",    \"ts\": \"text/typescript\",    \"tsx\": \"text/tsx\",    \"jsx\": \"text/jsx\",    \"vue\": \"text/x-vue\",    \"dart\": \"text/x-dart\",    \"lua\": \"text/x-lua\",    \"r\": \"text/x-r\",    \"jl\": \"text/x-julia\",    \"f90\": \"text/x-fortran\",    \"f95\": \"text/x-fortran\",    \"f03\": \"text/x-fortran\",    \"m\": \"text/x-objcsrc\",    \"cs\": \"text/x-csharp\",    \"cpp\": \"text/x-c++src\",    \"cxx\": \"text/x-c++src\",    \"cc\": \"text/x-c++src\",    \"hpp\": \"text/x-c++hdr\",    \"hxx\": \"text/x-c++hdr\",    \"hh\": \"text/x-c++hdr\",    \"asm\": \"text/x-asm\",    \"s\": \"text/x-asm\",    \"apk\": \"application/vnd.android.package-archive\",    \"deb\": \"application/x-debian-package\",    \"rpm\": \"application/x-rpm\",    \"eml\": \"message/rfc822\",    \"mht\": \"message/rfc822\",    \"mhtml\": \"message/rfc822\",    \"nws\": \"message/rfc822\",    \"md\": \"text/markdown\",    \"markdown\": \"text/markdown\",    \"n3\": \"text/n3\",    \"rtx\": \"text/richtext\",    \"rtf\": \"text/rtf\",    \"srt\": \"text/plain\",    \"vtt\": \"text/vtt\",    \"etx\": \"text/x-setext\",    \"sgm\": \"text/x-sgml\",    \"sgml\": \"text/x-sgml\",    \"vcf\": \"text/x-vcard\",    \"epub\": \"application/epub+zip\",    \"ini\": \"text/plain\",    \"conf\": \"text/plain\",    \"cfg\": \"text/plain\",    \"config\": \"text/plain\",    \"properties\": \"text/plain\",    \"env\": \"text/plain\",    \"editorconfig\": \"text/plain\",    \"gitignore\": \"text/plain\",    \"gitattributes\": \"text/plain\",    \"dockerignore\": \"text/plain\",    \"npmrc\": \"text/plain\",    \"yarnrc\": \"text/plain\",    \"babelrc\": \"application/json\",    \"eslintrc\": \"application/json\",    \"prettierrc\": \"application/json\",    \"parquet\": \"application/vnd.apache.parquet\",    \"ipynb\": \"application/x-ipynb+json\",    \"pkl\": \"application/octet-stream\",    \"pickle\": \"application/octet-stream\",    \"npy\": \"application/octet-stream\",    \"npz\": \"application/zip\",    \"arrow\": \"application/vnd.apache.arrow.file\",    \"feather\": \"application/vnd.apache.arrow.file\",    \"hdf5\": \"application/x-hdf5\",    \"yaml\": \"application/yaml\",    \"yml\": \"application/yaml\",    \"toml\": \"application/toml\",    \"proto\": \"text/plain\",    \"pb\": \"application/octet-stream\",    \"avro\": \"application/avro\",    \"rda\": \"application/octet-stream\",    \"rdata\": \"application/octet-stream\",    \"rds\": \"application/octet-stream\",    \"dta\": \"application/x-stata-dta\",    \"sas\": \"text/x-sas\",    \"sas7bdat\": \"application/x-sas-data\",    \"sql\": \"application/sql\",    \"sav\": \"application/x-spss-sav\",    \"mat\": \"application/x-matlab-data\",    \"sqlite\": \"application/vnd.sqlite3\",    \"sqlite3\": \"application/vnd.sqlite3\",    \"db\": \"application/vnd.sqlite3\",    \"parq\": \"application/vnd.apache.parquet\",    \"dockerfile\": \"text/plain\",    \"tf\": \"text/plain\",    \"tfvars\": \"text/plain\",    \"nomad\": \"text/plain\",    \"hcl\": \"text/plain\",    \"kubeconfig\": \"application/yaml\",    \"gradle\": \"text/plain\",    \"nuspec\": \"application/xml\",    \"gemspec\": \"text/x-ruby\",    \"podspec\": \"text/x-ruby\",    \"whl\": \"application/zip\",    \"egg\": \"application/zip\",    \"adoc\": \"text/asciidoc\",    \"asciidoc\": \"text/asciidoc\",    \"org\": \"text/org\",    \"bib\": \"text/x-bibtex\",    \"wiki\": \"text/plain\",    \"rst\": \"text/x-rst\",    \"sol\": \"text/x-solidity\",    \"vy\": \"text/x-vyper\",    \"psd\": \"image/vnd.adobe.photoshop\",    \"psb\": \"image/vnd.adobe.photoshop\",    \"indd\": \"application/x-indesign\",    \"idml\": \"application/x-indesign\",    \"prproj\": \"application/x-premiere\",    \"aep\": \"application/x-aftereffects\",    \"xd\": \"application/x-xd\",    \"dwg\": \"application/acad\",    \"dxf\": \"application/dxf\",    \"skp\": \"application/vnd.sketchup.skp\",    \"blend\": \"application/x-blender\",    \"fbx\": \"application/octet-stream\",    \"step\": \"application/step\",    \"stp\": \"application/step\",    \"iges\": \"application/iges\",    \"igs\": \"application/iges\",    \"3ds\": \"application/x-3ds\",    \"max\": \"application/x-3dsmax\",    \"c4d\": \"application/x-cinema4d\",    \"accdb\": \"application/msaccess\",    \"mdb\": \"application/msaccess\",    \"odb\": \"application/vnd.oasis.opendocument.database\",    \"frm\": \"application/octet-stream\",    \"myd\": \"application/octet-stream\",    \"myi\": \"application/octet-stream\",    \"ibd\": \"application/octet-stream\",    \"unity\": \"text/plain\",    \"unitypackage\": \"application/gzip\",    \"uasset\": \"application/octet-stream\",    \"pak\": \"application/octet-stream\",    \"bsp\": \"application/octet-stream\",    \"log\": \"text/plain\",    \"out\": \"text/plain\",    \"tmp\": \"application/octet-stream\",    \"bak\": \"application/octet-stream\",    \"backup\": \"application/octet-stream\",    \"cache\": \"application/octet-stream\",    \"pid\": \"text/plain\",    \"lock\": \"text/plain\",    \"fits\": \"application/fits\",    \"fit\": \"application/fits\",    \"nii\": \"application/x-nifti\",    \"dcm\": \"application/dicom\",    \"pdb\": \"chemical/x-pdb\",    \"ssa\": \"text/x-ssa\",    \"ass\": \"text/x-ssa\",    \"sub\": \"text/x-microdvd\",    \"idx\": \"application/octet-stream\",}\n\n\nKeys are bare, lowercase extensions with no leading dot ('jpg', never '.jpg'). Values are the content type this library considers canonical for that extension. Read it directly when you want to test membership without a fallback getting in the way.\n\n\nExample\n&gt;&gt;&gt; EXTENSION_TO_CONTENT_TYPE['jpg']\n'image/jpeg'\n&gt;&gt;&gt; 'tar.gz' in EXTENSION_TO_CONTENT_TYPE\nFalse\n&gt;&gt;&gt; len(EXTENSION_TO_CONTENT_TYPE) &gt; 300\nTrue",
+    "objectID": "reference/csv.html#example",
+    "href": "reference/csv.html#example",
+    "title": "csv",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.csv\n'text/csv'",
     "crumbs": [
       "API Reference",
-      "Mapping data",
-      "[EXTENSION_TO_CONTENT_TYPE]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "Shortcut constants",
+      "csv"
     ]
   },
   {
-    "objectID": "reference/get_content_type.html",
-    "href": "reference/get_content_type.html",
+    "objectID": "reference/get_content_type.html#parameters",
+    "href": "reference/get_content_type.html#parameters",
     "title": "get_content_type()",
-    "section": "",
-    "text": "Return the most specific, commonly accepted MIME type for a filename or extension.\n\n\nUsage\nSource\n\n\nget_content_type(filename_or_extension: str | Path, treat_as_binary: bool = True, fallback: str | _Unset = _UNSET) -&gt; str\nget_content_type(filename_or_extension: str | Path, treat_as_binary: bool = True, fallback: None) -&gt; Optional[str]\nget_content_type(filename_or_extension: str | Path, treat_as_binary: bool, fallback: None) -&gt; Optional[str]\n\n\nThe lookup is based purely on the extension — the file’s bytes are never read. A filename, a bare extension (with or without a leading dot), or a pathlib.Path are all accepted. For URLs, any query string (?...) or fragment (#...) is stripped first; for compound extensions the last segment wins (archive.tar.gz resolves as gz). Matching is case-insensitive.\n\n\nParameters\n\n\nfilename_or_extension: str | Path\n\nA filename, path, URL, or bare extension to look up. Accepts a str or a pathlib.Path.\n\ntreat_as_binary: bool = True\n\nSelects the default fallback when the extension is unknown and no explicit fallback is given. True (default) returns application/octet-stream; False returns text/plain.\n\nfallback: Optional[str] | _Unset = _UNSET\n\nAn explicit value to return for unknown extensions. When provided, it takes precedence over treat_as_binary. Pass a MIME type string to override the default, or None to get None back for unknowns (handy when you want to branch on a miss rather than receive a placeholder type). When omitted entirely, the treat_as_binary default is used — so existing callers are unaffected.\n\n\n\n\n\nReturns\n\n\n Optional[str]\n\nFor a known extension, its MIME type; otherwise the explicit fallback (which may be None) or the default.\n\n\n\n\n\nRaises\n\n\n TypeError\n\nIf filename_or_extension is None.\n\n\n\n\n\nExample\n&gt;&gt;&gt; get_content_type(\"picture.jpg\")\n'image/jpeg'\n&gt;&gt;&gt; get_content_type(\".webp\")\n'image/webp'\n&gt;&gt;&gt; get_content_type(\"script.js\")\n'text/javascript'\n&gt;&gt;&gt; get_content_type(\"unknown.xyz\")\n'application/octet-stream'\n&gt;&gt;&gt; get_content_type(\"unknown.xyz\", treat_as_binary=False)\n'text/plain'\n&gt;&gt;&gt; get_content_type(\"unknown.xyz\", fallback='application/x-custom')\n'application/x-custom'\n&gt;&gt;&gt; get_content_type(\"unknown.xyz\", fallback=None) is None\nTrue",
+    "section": "Parameters",
+    "text": "Parameters\n\n\nfilename_or_extension: str | Path\n\nA filename, path, URL, or bare extension to look up. Accepts a str or a pathlib.Path.\n\ntreat_as_binary: bool = True\n\nSelects the default fallback when the extension is unknown and no explicit fallback is given. True (default) returns application/octet-stream; False returns text/plain.\n\nfallback: Optional[str] | _Unset = _UNSET\n\nAn explicit value to return for unknown extensions. When provided, it takes precedence over treat_as_binary. Pass a MIME type string to override the default, or None to get None back for unknowns (handy when you want to branch on a miss rather than receive a placeholder type). When omitted entirely, the treat_as_binary default is used — so existing callers are unaffected.",
     "crumbs": [
       "API Reference",
       "Forward lookup",
-      "[get_content_type()]{.doc-object-name .doc-function .doc-label .doc-label-function}"
+      "get_content_type"
     ]
   },
   {
-    "objectID": "reference/guess_extension.html",
-    "href": "reference/guess_extension.html",
+    "objectID": "reference/get_content_type.html#returns",
+    "href": "reference/get_content_type.html#returns",
+    "title": "get_content_type()",
+    "section": "Returns",
+    "text": "Returns\n\n\n Optional[str]\n\nFor a known extension, its MIME type; otherwise the explicit fallback (which may be None) or the default.",
+    "crumbs": [
+      "API Reference",
+      "Forward lookup",
+      "get_content_type"
+    ]
+  },
+  {
+    "objectID": "reference/get_content_type.html#raises",
+    "href": "reference/get_content_type.html#raises",
+    "title": "get_content_type()",
+    "section": "Raises",
+    "text": "Raises\n\n\n TypeError\n\nIf filename_or_extension is None.",
+    "crumbs": [
+      "API Reference",
+      "Forward lookup",
+      "get_content_type"
+    ]
+  },
+  {
+    "objectID": "reference/get_content_type.html#example",
+    "href": "reference/get_content_type.html#example",
+    "title": "get_content_type()",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; get_content_type(\"picture.jpg\")\n'image/jpeg'\n&gt;&gt;&gt; get_content_type(\".webp\")\n'image/webp'\n&gt;&gt;&gt; get_content_type(\"script.js\")\n'text/javascript'\n&gt;&gt;&gt; get_content_type(\"unknown.xyz\")\n'application/octet-stream'\n&gt;&gt;&gt; get_content_type(\"unknown.xyz\", treat_as_binary=False)\n'text/plain'\n&gt;&gt;&gt; get_content_type(\"unknown.xyz\", fallback='application/x-custom')\n'application/x-custom'\n&gt;&gt;&gt; get_content_type(\"unknown.xyz\", fallback=None) is None\nTrue",
+    "crumbs": [
+      "API Reference",
+      "Forward lookup",
+      "get_content_type"
+    ]
+  },
+  {
+    "objectID": "reference/guess_extension.html#parameters",
+    "href": "reference/guess_extension.html#parameters",
     "title": "guess_extension()",
-    "section": "",
-    "text": "Return the canonical file extension for a MIME / content type.\n\n\nUsage\nSource\n\n\nguess_extension(content_type, with_dot=True)\n\n\nThis is the reverse of get_content_type(). The lookup is case-insensitive and any MIME parameters are ignored, so an HTTP Content-Type header value such as text/html; charset=utf-8 resolves the same as text/html. Common non-canonical or legacy spellings are also accepted — text/json resolves like application/json and image/jpg like image/jpeg. When a content type maps to several extensions, the canonical one is returned (e.g. image/jpeg -&gt; .jpg); use guess_all_extensions() to get every extension.\nThe canonical choice follows this library’s table and may differ from the standard library mimetypes module — for example, this returns .html for text/html.\n\n\nParameters\n\n\ncontent_type: str\n\nA MIME type to look up, optionally with parameters (e.g. application/pdf or text/html; charset=utf-8).\n\nwith_dot: bool = True\n\nWhen True (default) the returned extension has a leading dot (e.g. .pdf), which is what you concatenate onto a filename. When False the bare extension is returned (e.g. pdf).\n\n\n\n\n\nReturns\n\n\n Optional[str]\n\nThe canonical extension for the content type, or None if it is unknown\n(including empty, whitespace-only, or parameter-only input).\n\n\n\n\n\nRaises\n\n\n TypeError\n\nIf content_type is None.\n\n\n\n\n\nExample\n&gt;&gt;&gt; guess_extension(\"application/pdf\")\n'.pdf'\n&gt;&gt;&gt; guess_extension(\"image/jpeg\")\n'.jpg'\n&gt;&gt;&gt; guess_extension(\"text/html; charset=utf-8\")\n'.html'\n&gt;&gt;&gt; guess_extension(\"application/pdf\", with_dot=False)\n'pdf'\n&gt;&gt;&gt; guess_extension(\"application/x-does-not-exist\") is None\nTrue",
+    "section": "Parameters",
+    "text": "Parameters\n\n\ncontent_type: str\n\nA MIME type to look up, optionally with parameters (e.g. application/pdf or text/html; charset=utf-8).\n\nwith_dot: bool = True\n\nWhen True (default) the returned extension has a leading dot (e.g. .pdf), which is what you concatenate onto a filename. When False the bare extension is returned (e.g. pdf).",
     "crumbs": [
       "API Reference",
       "Reverse lookup",
-      "[guess_extension()]{.doc-object-name .doc-function .doc-label .doc-label-function}"
+      "guess_extension"
     ]
   },
   {
-    "objectID": "reference/ipynb.html",
-    "href": "reference/ipynb.html",
+    "objectID": "reference/guess_extension.html#returns",
+    "href": "reference/guess_extension.html#returns",
+    "title": "guess_extension()",
+    "section": "Returns",
+    "text": "Returns\n\n\n Optional[str]\n\nThe canonical extension for the content type, or None if it is unknown\n(including empty, whitespace-only, or parameter-only input).",
+    "crumbs": [
+      "API Reference",
+      "Reverse lookup",
+      "guess_extension"
+    ]
+  },
+  {
+    "objectID": "reference/guess_extension.html#raises",
+    "href": "reference/guess_extension.html#raises",
+    "title": "guess_extension()",
+    "section": "Raises",
+    "text": "Raises\n\n\n TypeError\n\nIf content_type is None.",
+    "crumbs": [
+      "API Reference",
+      "Reverse lookup",
+      "guess_extension"
+    ]
+  },
+  {
+    "objectID": "reference/guess_extension.html#example",
+    "href": "reference/guess_extension.html#example",
+    "title": "guess_extension()",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; guess_extension(\"application/pdf\")\n'.pdf'\n&gt;&gt;&gt; guess_extension(\"image/jpeg\")\n'.jpg'\n&gt;&gt;&gt; guess_extension(\"text/html; charset=utf-8\")\n'.html'\n&gt;&gt;&gt; guess_extension(\"application/pdf\", with_dot=False)\n'pdf'\n&gt;&gt;&gt; guess_extension(\"application/x-does-not-exist\") is None\nTrue",
+    "crumbs": [
+      "API Reference",
+      "Reverse lookup",
+      "guess_extension"
+    ]
+  },
+  {
+    "objectID": "reference/ipynb.html#example",
+    "href": "reference/ipynb.html#example",
     "title": "ipynb",
-    "section": "",
-    "text": "The content type for .ipynb files: application/x-ipynb+json.\n\n\nipynb: str = get_content_type(\".ipynb\")\n\n\nExample\n&gt;&gt;&gt; content_types.ipynb\n'application/x-ipynb+json'",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.ipynb\n'application/x-ipynb+json'",
     "crumbs": [
       "API Reference",
       "Shortcut constants",
-      "[ipynb]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "ipynb"
     ]
   },
   {
-    "objectID": "reference/json.html",
-    "href": "reference/json.html",
+    "objectID": "reference/json.html#example",
+    "href": "reference/json.html#example",
     "title": "json",
-    "section": "",
-    "text": "The content type for .json files: application/json.\n\n\njson: str = get_content_type(\".json\")\n\n\nExample\n&gt;&gt;&gt; content_types.json\n'application/json'",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.json\n'application/json'",
     "crumbs": [
       "API Reference",
       "Shortcut constants",
-      "[json]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "json"
     ]
   },
   {
-    "objectID": "reference/mp3.html",
-    "href": "reference/mp3.html",
+    "objectID": "reference/mp3.html#example",
+    "href": "reference/mp3.html#example",
     "title": "mp3",
-    "section": "",
-    "text": "The content type for .mp3 files: audio/mpeg.\n\n\nmp3: str = get_content_type(\".mp3\")\n\n\nExample\n&gt;&gt;&gt; content_types.mp3\n'audio/mpeg'",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.mp3\n'audio/mpeg'",
     "crumbs": [
       "API Reference",
       "Shortcut constants",
-      "[mp3]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "mp3"
     ]
   },
   {
-    "objectID": "reference/pdf.html",
-    "href": "reference/pdf.html",
+    "objectID": "reference/pdf.html#example",
+    "href": "reference/pdf.html#example",
     "title": "pdf",
-    "section": "",
-    "text": "The content type for .pdf files: application/pdf.\n\n\npdf: str = get_content_type(\".pdf\")\n\n\nExample\n&gt;&gt;&gt; content_types.pdf\n'application/pdf'",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.pdf\n'application/pdf'",
     "crumbs": [
       "API Reference",
       "Shortcut constants",
-      "[pdf]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "pdf"
     ]
   },
   {
-    "objectID": "reference/png.html",
-    "href": "reference/png.html",
+    "objectID": "reference/png.html#example",
+    "href": "reference/png.html#example",
     "title": "png",
-    "section": "",
-    "text": "The content type for .png files: image/png.\n\n\npng: str = get_content_type(\".png\")\n\n\nExample\n&gt;&gt;&gt; content_types.png\n'image/png'",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.png\n'image/png'",
     "crumbs": [
       "API Reference",
       "Shortcut constants",
-      "[png]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "png"
     ]
   },
   {
-    "objectID": "reference/toml.html",
-    "href": "reference/toml.html",
+    "objectID": "reference/toml.html#example",
+    "href": "reference/toml.html#example",
     "title": "toml",
-    "section": "",
-    "text": "The content type for .toml files: application/toml.\n\n\ntoml: str = get_content_type(\".toml\")\n\n\nExample\n&gt;&gt;&gt; content_types.toml\n'application/toml'",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.toml\n'application/toml'",
     "crumbs": [
       "API Reference",
       "Shortcut constants",
-      "[toml]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "toml"
     ]
   },
   {
-    "objectID": "reference/xml.html",
-    "href": "reference/xml.html",
+    "objectID": "reference/xml.html#example",
+    "href": "reference/xml.html#example",
     "title": "xml",
-    "section": "",
-    "text": "The content type for .xml files: application/xml.\n\n\nxml: str = get_content_type(\".xml\")\n\n\nExample\n&gt;&gt;&gt; content_types.xml\n'application/xml'",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.xml\n'application/xml'",
     "crumbs": [
       "API Reference",
       "Shortcut constants",
-      "[xml]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "xml"
     ]
   },
   {
-    "objectID": "reference/zip.html",
-    "href": "reference/zip.html",
+    "objectID": "reference/zip.html#example",
+    "href": "reference/zip.html#example",
     "title": "zip",
-    "section": "",
-    "text": "The content type for .zip files: application/zip.\n\n\nzip: str = get_content_type(\".zip\")\n\n\nExample\n&gt;&gt;&gt; content_types.zip\n'application/zip'",
+    "section": "Example",
+    "text": "Example\n&gt;&gt;&gt; content_types.zip\n'application/zip'",
     "crumbs": [
       "API Reference",
       "Shortcut constants",
-      "[zip]{.doc-object-name .doc-attribute .doc-label .doc-label-constant}"
+      "zip"
     ]
   },
   {
@@ -407,7 +559,7 @@
     "href": "user-guide/cli.html",
     "title": "Command line",
     "section": "",
-    "text": "Sometimes the question is not in your code at all. You are staring at a bucket listing, or a log line, or a colleague’s message, and you want to know what report.parq is going to be served as without opening a REPL. The package ships a small console script for exactly that moment.\n\nInstall\nInstall it as a tool so it is on your path everywhere.\nuv tool install content-types\n# or\npipx install content-types\nInside a project that already depends on the package the script is on the virtualenv’s path, so uv run content-types ... works there without a separate install.\n\n\nUse\nOne argument in, one line out.\ncontent-types example.jpg\n# image/jpeg\n\ncontent-types .webp\n# image/webp\n\ncontent-types data.parquet\n# application/vnd.apache.parquet\nThe argument goes straight through get_content_type() with its defaults, so the tool inherits the library’s manners: case does not matter, a bare extension works with or without the dot, and an unknown extension prints application/octet-stream and exits 0. It does the forward lookup only. For the reverse direction, open Python.\n\n\nFlags and exit codes\nThe script is deliberately tiny, so this table is the whole contract.\n\n\n\n\n\n\n\n\nInvocation\nOutput\nExit code\n\n\n\n\ncontent-types NAME\nthe content type, or application/octet-stream for an unknown extension\n0\n\n\ncontent-types\nusage text on stdout\n1\n\n\ncontent-types -h or --help\nusage text\n0\n\n\ncontent-types --version\nthe installed package version\n0\n\n\n\nExtra arguments after the first are ignored. There are no environment variables and no configuration file to discover. Under the hood the script is the function content_types.cli() wired up in pyproject.toml, which means you can call it yourself if you ever want the same behaviour from inside another tool.",
+    "text": "Sometimes the question is not in your code at all. You are staring at a bucket listing, or a log line, or a colleague’s message, and you want to know what report.parq is going to be served as without opening a REPL. The package ships a small console script for exactly that moment.\n\nInstall\nInstall it as a tool so it is on your path everywhere.\nuv tool install content-types\n# or\npipx install content-types\nInside a project that already depends on the package the script is on the virtualenv’s path, so uv run content-types ... works there without a separate install.\n\n\nUse\nOne argument in, one line out.\ncontent-types example.jpg\n# image/jpeg\n\ncontent-types .webp\n# image/webp\n\ncontent-types data.parquet\n# application/vnd.apache.parquet\nThe argument goes straight through get_content_type() with its defaults, so the tool inherits the library’s manners: case does not matter, a bare extension works with or without the dot, and an unknown extension prints application/octet-stream and exits 0. It does the forward lookup only. For the reverse direction, open Python.\n\n\nFlags and exit codes\nThe script is deliberately tiny, so this table is the whole contract.\n\n\n\nInvocation\nOutput\nExit code\n\n\n\n\ncontent-types NAME\nthe content type, or application/octet-stream for an unknown extension\n0\n\n\ncontent-types\nusage text on stdout\n1\n\n\ncontent-types -h or --help\nusage text\n0\n\n\ncontent-types --version\nthe installed package version\n0\n\n\n\nExtra arguments after the first are ignored. There are no environment variables and no configuration file to discover. Under the hood the script is the function content_types.cli() wired up in pyproject.toml, which means you can call it yourself if you ever want the same behaviour from inside another tool.",
     "crumbs": [
       "User Guide",
       "Command line"

@@ -282,15 +282,13 @@ uvx ruff format .
 
 ### Building the docs
 
-The docs site is built with [Great Docs](https://github.com/posit-dev/great-docs) and published at [mkennedy.codes/docs/content-types](https://mkennedy.codes/docs/content-types/). The user guide lives in `user_guide/`, the agent skill in `skills/content-types/SKILL.md`, and the landing page is this README. Great Docs imports the package for API introspection, so the toolchain lives in the `dev` extra and needs an editable install:
+The docs site is built with [Great Docs](https://github.com/posit-dev/great-docs) and published at [mkennedy.codes/docs/content-types](https://mkennedy.codes/docs/content-types/). The user guide lives in `docs-source/user_guide/`, the agent skill in `docs-source/skills/content-types/SKILL.md`, and the landing page is this README. The build runs the latest Great Docs with [uv](https://docs.astral.sh/uv/)'s `uvx`, so all you need installed is uv and [Quarto](https://quarto.org/):
 
 ```bash
-# Install the docs toolchain into your virtualenv
-uv pip install -e ".[dev]"
-
-# Build the site (mirrors great-docs/_site/ into the committed docs/ folder;
-# fails if llms.txt, llms-full.txt, or skill.md did not get generated)
-python scripts/build_docs.py
+# Build the site (mirrors docs-source/_site/ into the committed docs/ folder;
+# fails if the changelog, llms.txt, llms-full.txt, or skill.md did not get generated).
+# The changelog comes from GitHub Releases, and the token avoids the anonymous API limit.
+GH_TOKEN=$(gh auth token) python scripts/build_docs.py
 
 # Preview exactly as hosted, under the /docs/content-types subpath
 python scripts/serve_docs.py   # -> http://127.0.0.1:8099/docs/content-types/

@@ -61,10 +61,8 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-# Docs toolchain. great-docs requires Python >= 3.11; the marker keeps `[dev]`
-# installable on 3.10 (the package's minimum) by simply skipping it there.
+# Great Docs isn't here: scripts/build_docs.py runs its latest release with uvx.
 dev = [
-    "great-docs; python_version >= '3.11'",
     "pytest",
 ]
 

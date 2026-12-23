@@ -8,51 +8,78 @@ This is the API documentation for the content_types library.
 Map a filename, bare extension, Path, or URL to its MIME / content type.
 
 
-get_content_type(filename_or_extension: str | pathlib.Path, treat_as_binary: bool = True, fallback: str | None | content_types._Unset = _UNSET) -> str | None
+get_content_type(filename_or_extension: str | Path, treat_as_binary: bool = True, fallback: str | _Unset = _UNSET) -> str
+get_content_type(filename_or_extension: str | Path, treat_as_binary: bool = True, *, fallback: None) -> Optional[str]
+get_content_type(filename_or_extension: str | Path, treat_as_binary: bool, fallback: None) -> Optional[str]
 
 Return the most specific, commonly accepted MIME type for a filename or extension.
+
+::: {.doc-text}
 
 The lookup is based purely on the extension — the file's bytes are never read. A
 filename, a bare extension (with or without a leading dot), or a `pathlib.Path` are
 all accepted. For URLs, any query string (`?...`) or fragment (`#...`) is stripped
 first; for compound extensions the last segment wins (`archive.tar.gz` resolves as
 `gz`). Matching is case-insensitive.
+:::
 
-Args:
-    filename_or_extension: A filename, path, URL, or bare extension to look up.
-        Accepts a `str` or a `pathlib.Path`.
-    treat_as_binary: Selects the default fallback when the extension is unknown and
-        no explicit `fallback` is given. `True` (default) returns
-        `application/octet-stream`; `False` returns `text/plain`.
-    fallback: An explicit value to return for unknown extensions. When provided, it
-        takes precedence over `treat_as_binary`. Pass a MIME type string to override
-        the default, or `None` to get `None` back for unknowns (handy when you want to
-        branch on a miss rather than receive a placeholder type). When omitted entirely,
-        the `treat_as_binary` default is used — so existing callers are unaffected.
+## Parameters {.doc-parameters}
 
-Returns:
-    For a known extension, its MIME type; otherwise the explicit `fallback` (which may be `None`) or the default.
+::: {.doc-definition-items}
+<code>[filename_or_extension]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Path]{.doc-parameter-annotation}</code>
 
-Raises:
-    TypeError: If `filename_or_extension` is `None`.
+:   A filename, path, URL, or bare extension to look up.
+    Accepts a `str` or a `pathlib.Path`.
 
-Example:
-    ```python
-    >>> get_content_type("picture.jpg")
-    'image/jpeg'
-    >>> get_content_type(".webp")
-    'image/webp'
-    >>> get_content_type("script.js")
-    'text/javascript'
-    >>> get_content_type("unknown.xyz")
-    'application/octet-stream'
-    >>> get_content_type("unknown.xyz", treat_as_binary=False)
-    'text/plain'
-    >>> get_content_type("unknown.xyz", fallback='application/x-custom')
-    'application/x-custom'
-    >>> get_content_type("unknown.xyz", fallback=None) is None
-    True
-    ```
+<code>[treat_as_binary]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}</code>
+
+:   Selects the default fallback when the extension is unknown and
+    no explicit `fallback` is given. `True` (default) returns
+    `application/octet-stream`; `False` returns `text/plain`.
+
+<code>[fallback]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Optional[str] | \_Unset]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [_UNSET]{.doc-parameter-default}</code>
+
+:   An explicit value to return for unknown extensions. When provided, it
+    takes precedence over `treat_as_binary`. Pass a MIME type string to override
+    the default, or `None` to get `None` back for unknowns (handy when you want to
+    branch on a miss rather than receive a placeholder type). When omitted entirely,
+    the `treat_as_binary` default is used — so existing callers are unaffected.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [Optional[str]]{.doc-parameter-annotation}</code>
+
+:   For a known extension, its MIME type; otherwise the explicit `fallback` (which may be `None`) or the default.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+<code> [TypeError]{.doc-parameter-annotation}</code>
+
+:   If `filename_or_extension` is `None`.
+:::
+
+## Example {.doc-example}
+
+```python
+>>> get_content_type("picture.jpg")
+'image/jpeg'
+>>> get_content_type(".webp")
+'image/webp'
+>>> get_content_type("script.js")
+'text/javascript'
+>>> get_content_type("unknown.xyz")
+'application/octet-stream'
+>>> get_content_type("unknown.xyz", treat_as_binary=False)
+'text/plain'
+>>> get_content_type("unknown.xyz", fallback='application/x-custom')
+'application/x-custom'
+>>> get_content_type("unknown.xyz", fallback=None) is None
+True
+```
 
 
 ## Reverse lookup
@@ -60,9 +87,11 @@ Example:
 Map a MIME / content type back to its file extension(s) — the inverse of get_content_type.
 
 
-guess_extension(content_type: str, with_dot: bool = True) -> str | None
+guess_extension(content_type: str, with_dot: bool = True) -> Optional[str]
 
 Return the canonical file extension for a MIME / content type.
+
+::: {.doc-text}
 
 This is the reverse of get_content_type(). The lookup is case-insensitive and any
 MIME parameters are ignored, so an HTTP `Content-Type` header value such as
@@ -74,38 +103,61 @@ guess_all_extensions() to get every extension.
 
 The canonical choice follows this library's table and may differ from the standard
 library `mimetypes` module — for example, this returns `.html` for `text/html`.
+:::
 
-Args:
-    content_type: A MIME type to look up, optionally with parameters
-        (e.g. `application/pdf` or `text/html; charset=utf-8`).
-    with_dot: When `True` (default) the returned extension has a leading dot
-        (e.g. `.pdf`), which is what you concatenate onto a filename. When `False`
-        the bare extension is returned (e.g. `pdf`).
+## Parameters {.doc-parameters}
 
-Returns:
-    The canonical extension for the content type, or `None` if it is unknown
+::: {.doc-definition-items}
+<code>[content_type]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
+
+:   A MIME type to look up, optionally with parameters
+    (e.g. `application/pdf` or `text/html; charset=utf-8`).
+
+<code>[with_dot]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}</code>
+
+:   When `True` (default) the returned extension has a leading dot
+    (e.g. `.pdf`), which is what you concatenate onto a filename. When `False`
+    the bare extension is returned (e.g. `pdf`).
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [Optional[str]]{.doc-parameter-annotation}</code>
+
+:   The canonical extension for the content type, or `None` if it is unknown
+
     (including empty, whitespace-only, or parameter-only input).
+:::
 
-Raises:
-    TypeError: If `content_type` is `None`.
+## Raises {.doc-raises}
 
-Example:
-    ```python
-    >>> guess_extension("application/pdf")
-    '.pdf'
-    >>> guess_extension("image/jpeg")
-    '.jpg'
-    >>> guess_extension("text/html; charset=utf-8")
-    '.html'
-    >>> guess_extension("application/pdf", with_dot=False)
-    'pdf'
-    >>> guess_extension("application/x-does-not-exist") is None
-    True
-    ```
+::: {.doc-definition-items}
+<code> [TypeError]{.doc-parameter-annotation}</code>
+
+:   If `content_type` is `None`.
+:::
+
+## Example {.doc-example}
+
+```python
+>>> guess_extension("application/pdf")
+'.pdf'
+>>> guess_extension("image/jpeg")
+'.jpg'
+>>> guess_extension("text/html; charset=utf-8")
+'.html'
+>>> guess_extension("application/pdf", with_dot=False)
+'pdf'
+>>> guess_extension("application/x-does-not-exist") is None
+True
+```
 
 guess_all_extensions(content_type: str, with_dot: bool = True) -> list[str]
 
 Return every known file extension for a MIME / content type, canonical first.
+
+::: {.doc-text}
 
 Like guess_extension(), but returns the full list rather than just the canonical
 extension. The lookup is case-insensitive, MIME parameters are ignored, and common
@@ -113,31 +165,52 @@ non-canonical spellings (e.g. `text/json`, `image/jpg`) resolve to their canonic
 type. The first element always equals guess_extension(content_type). The order
 follows this library's table (canonical first) and is not guaranteed to match the
 standard library `mimetypes` module.
+:::
 
-Args:
-    content_type: A MIME type to look up, optionally with parameters
-        (e.g. `image/jpeg` or `text/html; charset=utf-8`).
-    with_dot: When `True` (default) each extension has a leading dot (e.g. `.jpg`);
-        when `False` the bare extensions are returned (e.g. `jpg`).
+## Parameters {.doc-parameters}
 
-Returns:
-    A list of extensions, canonical first, or an empty list if the content type is
+::: {.doc-definition-items}
+<code>[content_type]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
+
+:   A MIME type to look up, optionally with parameters
+    (e.g. `image/jpeg` or `text/html; charset=utf-8`).
+
+<code>[with_dot]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}</code>
+
+:   When `True` (default) each extension has a leading dot (e.g. `.jpg`);
+    when `False` the bare extensions are returned (e.g. `jpg`).
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [list[str]]{.doc-parameter-annotation}</code>
+
+:   A list of extensions, canonical first, or an empty list if the content type is
+
     unknown (including empty, whitespace-only, or parameter-only input).
+:::
 
-Raises:
-    TypeError: If `content_type` is `None`.
+## Raises {.doc-raises}
 
-Example:
-    ```python
-    >>> guess_all_extensions("image/jpeg")
-    ['.jpg', '.jpeg', '.jpe']
-    >>> guess_all_extensions("text/html")
-    ['.html', '.htm']
-    >>> guess_all_extensions("application/pdf")
-    ['.pdf']
-    >>> guess_all_extensions("application/x-does-not-exist")
-    []
-    ```
+::: {.doc-definition-items}
+<code> [TypeError]{.doc-parameter-annotation}</code>
+
+:   If `content_type` is `None`.
+:::
+
+## Example {.doc-example}
+
+```python
+>>> guess_all_extensions("image/jpeg")
+['.jpg', '.jpeg', '.jpe']
+>>> guess_all_extensions("text/html")
+['.html', '.htm']
+>>> guess_all_extensions("application/pdf")
+['.pdf']
+>>> guess_all_extensions("application/x-does-not-exist")
+[]
+```
 
 
 ## Mapping data
@@ -145,17 +218,27 @@ Example:
 The underlying extension -> content-type table (364 entries; keys have no leading dot).
 
 
-EXTENSION_TO_CONTENT_TYPE
+EXTENSION_TO_CONTENT_TYPE: dict[str, str] = {'txt': 'text/plain', 'htm': 'text/html', 'html': 'text/html', 'css': 'text/css', 'csv': 'text/csv', 'tsv': 'text/tab-separated-values', 'js': 'text/javascript', 'mjs': 'text/javascript', 'json': 'application/json', 'map': 'application/json', 'xml': 'application/xml', 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'gif': 'image/gif', 'bmp': 'image/bmp', 'webp': 'image/webp', 'avif': 'image/avif', 'ico': 'image/vnd.microsoft.icon', 'svg': 'image/svg+xml', 'tif': 'image/tiff', 'tiff': 'image/tiff', 'heic': 'image/heic', 'heif': 'image/heif', 'jpe': 'image/jpeg', 'ief': 'image/ief', 'ras': 'image/x-cmu-raster', 'pnm': 'image/x-portable-anymap', 'pbm': 'image/x-portable-bitmap', 'pgm': 'image/x-portable-graymap', 'ppm': 'image/x-portable-pixmap', 'rgb': 'image/x-rgb', 'xbm': 'image/x-xbitmap', 'xpm': 'image/x-xpixmap', 'xwd': 'image/x-xwindowdump', 'cr2': 'image/x-canon-cr2', 'cr3': 'image/x-canon-cr3', 'nef': 'image/x-nikon-nef', 'nrw': 'image/x-nikon-nrw', 'arw': 'image/x-sony-arw', 'srf': 'image/x-sony-srf', 'sr2': 'image/x-sony-sr2', 'dng': 'image/x-adobe-dng', 'orf': 'image/x-olympus-orf', 'rw2': 'image/x-panasonic-rw2', 'pef': 'image/x-pentax-pef', 'raf': 'image/x-fuji-raf', 'raw': 'image/x-raw', 'mp3': 'audio/mpeg', 'ogg': 'audio/ogg', 'wav': 'audio/wav', 'aac': 'audio/aac', 'flac': 'audio/flac', 'm4a': 'audio/mp4', 'weba': 'audio/webm', 'adts': 'audio/aac', 'loas': 'audio/aac', 'mp2': 'audio/mpeg', 'opus': 'audio/opus', 'aif': 'audio/x-aiff', 'aifc': 'audio/x-aiff', 'aiff': 'audio/x-aiff', 'au': 'audio/basic', 'snd': 'audio/basic', 'ra': 'audio/x-pn-realaudio', 'midi': 'audio/midi', 'mid': 'audio/midi', 'ape': 'audio/x-ape', 'wma': 'audio/x-ms-wma', 'alac': 'audio/x-alac', 'dsd': 'audio/dsd', 'dsf': 'audio/x-dsf', 'mp4': 'video/mp4', 'm4v': 'video/mp4', 'mov': 'video/quicktime', 'avi': 'video/x-msvideo', 'wmv': 'video/x-ms-wmv', 'mpg': 'video/mpeg', 'mpeg': 'video/mpeg', 'ogv': 'video/ogg', 'webm': 'video/webm', 'm1v': 'video/mpeg', 'mpa': 'video/mpeg', 'mpe': 'video/mpeg', 'qt': 'video/quicktime', 'movie': 'video/x-sgi-movie', 'mkv': 'video/x-matroska', 'flv': 'video/x-flv', 'm2ts': 'video/mp2t', 'mts': 'video/mp2t', 'vob': 'video/mpeg', 'f4v': 'video/x-f4v', '3gp': 'audio/3gpp', '3gpp': 'audio/3gpp', '3g2': 'audio/3gpp2', '3gpp2': 'audio/3gpp2', 'pdf': 'application/pdf', 'zip': 'application/zip', 'gz': 'application/gzip', 'tgz': 'application/gzip', 'tar': 'application/x-tar', '7z': 'application/x-7z-compressed', 'rar': 'application/vnd.rar', 'bz2': 'application/x-bzip2', 'tbz': 'application/x-bzip2', 'tbz2': 'application/x-bzip2', 'xz': 'application/x-xz', 'txz': 'application/x-xz', 'lz': 'application/x-lzip', 'lzma': 'application/x-lzma', 'zst': 'application/zstd', 'zstd': 'application/zstd', 'br': 'application/x-br', 'iso': 'application/x-iso9660-image', 'dmg': 'application/x-apple-diskimage', 'img': 'application/x-raw-disk-image', 'cab': 'application/vnd.ms-cab-compressed', 'msi': 'application/x-msi', 'bin': 'application/octet-stream', 'a': 'application/octet-stream', 'so': 'application/octet-stream', 'o': 'application/octet-stream', 'obj': 'model/obj', 'dll': 'application/x-msdownload', 'exe': 'application/x-msdownload', 'bcpio': 'application/x-bcpio', 'cpio': 'application/x-cpio', 'shar': 'application/x-shar', 'sv4cpio': 'application/x-sv4cpio', 'sv4crc': 'application/x-sv4crc', 'ustar': 'application/x-ustar', 'src': 'application/x-wais-source', 'doc': 'application/msword', 'xls': 'application/vnd.ms-excel', 'ppt': 'application/vnd.ms-powerpoint', 'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'dot': 'application/msword', 'wiz': 'application/msword', 'xlb': 'application/vnd.ms-excel', 'pot': 'application/vnd.ms-powerpoint', 'ppa': 'application/vnd.ms-powerpoint', 'pps': 'application/vnd.ms-powerpoint', 'pwz': 'application/vnd.ms-powerpoint', 'webmanifest': 'application/manifest+json', 'nq': 'application/n-quads', 'nt': 'application/n-triples', 'oda': 'application/oda', 'p7c': 'application/pkcs7-mime', 'ps': 'application/postscript', 'ai': 'application/postscript', 'eps': 'application/postscript', 'trig': 'application/trig', 'm3u': 'application/vnd.apple.mpegurl', 'm3u8': 'application/vnd.apple.mpegurl', 'wasm': 'application/wasm', 'csh': 'application/x-csh', 'dvi': 'application/x-dvi', 'gtar': 'application/x-gtar', 'hdf': 'application/x-hdf', 'h5': 'application/x-hdf5', 'latex': 'application/x-latex', 'mif': 'application/x-mif', 'cdf': 'application/x-netcdf', 'nc': 'application/x-netcdf', 'p12': 'application/x-pkcs12', 'pfx': 'application/x-pkcs12', 'ram': 'application/x-pn-realaudio', 'pyc': 'application/x-python-code', 'pyo': 'application/x-python-code', 'swf': 'application/x-shockwave-flash', 'tcl': 'application/x-tcl', 'tex': 'application/x-tex', 'texi': 'application/x-texinfo', 'texinfo': 'application/x-texinfo', 'roff': 'application/x-troff', 't': 'application/x-troff', 'tr': 'application/x-troff', 'man': 'application/x-troff-man', 'me': 'application/x-troff-me', 'ms': 'application/x-troff-ms', 'xsl': 'application/xml', 'rdf': 'application/xml', 'wsdl': 'application/xml', 'xpdl': 'application/xml', 'odt': 'application/vnd.oasis.opendocument.text', 'ods': 'application/vnd.oasis.opendocument.spreadsheet', 'odp': 'application/vnd.oasis.opendocument.presentation', 'odg': 'application/vnd.oasis.opendocument.graphics', 'otf': 'font/otf', 'ttf': 'font/ttf', 'woff': 'font/woff', 'woff2': 'font/woff2', 'gltf': 'model/gltf+json', 'glb': 'model/gltf-binary', 'stl': 'model/stl', 'sh': 'application/x-sh', 'php': 'application/x-httpd-php', 'py': 'text/x-python', 'c': 'text/plain', 'h': 'text/plain', 'ksh': 'text/plain', 'pl': 'text/plain', 'bat': 'text/plain', 'rs': 'text/x-rust', 'go': 'text/x-go', 'swift': 'text/x-swift', 'kt': 'text/x-kotlin', 'kts': 'text/x-kotlin', 'java': 'text/x-java-source', 'scala': 'text/x-scala', 'rb': 'text/x-ruby', 'ts': 'text/typescript', 'tsx': 'text/tsx', 'jsx': 'text/jsx', 'vue': 'text/x-vue', 'dart': 'text/x-dart', 'lua': 'text/x-lua', 'r': 'text/x-r', 'jl': 'text/x-julia', 'f90': 'text/x-fortran', 'f95': 'text/x-fortran', 'f03': 'text/x-fortran', 'm': 'text/x-objcsrc', 'cs': 'text/x-csharp', 'cpp': 'text/x-c++src', 'cxx': 'text/x-c++src', 'cc': 'text/x-c++src', 'hpp': 'text/x-c++hdr', 'hxx': 'text/x-c++hdr', 'hh': 'text/x-c++hdr', 'asm': 'text/x-asm', 's': 'text/x-asm', 'apk': 'application/vnd.android.package-archive', 'deb': 'application/x-debian-package', 'rpm': 'application/x-rpm', 'eml': 'message/rfc822', 'mht': 'message/rfc822', 'mhtml': 'message/rfc822', 'nws': 'message/rfc822', 'md': 'text/markdown', 'markdown': 'text/markdown', 'n3': 'text/n3', 'rtx': 'text/richtext', 'rtf': 'text/rtf', 'srt': 'text/plain', 'vtt': 'text/vtt', 'etx': 'text/x-setext', 'sgm': 'text/x-sgml', 'sgml': 'text/x-sgml', 'vcf': 'text/x-vcard', 'epub': 'application/epub+zip', 'ini': 'text/plain', 'conf': 'text/plain', 'cfg': 'text/plain', 'config': 'text/plain', 'properties': 'text/plain', 'env': 'text/plain', 'editorconfig': 'text/plain', 'gitignore': 'text/plain', 'gitattributes': 'text/plain', 'dockerignore': 'text/plain', 'npmrc': 'text/plain', 'yarnrc': 'text/plain', 'babelrc': 'application/json', 'eslintrc': 'application/json', 'prettierrc': 'application/json', 'parquet': 'application/vnd.apache.parquet', 'ipynb': 'application/x-ipynb+json', 'pkl': 'application/octet-stream', 'pickle': 'application/octet-stream', 'npy': 'application/octet-stream', 'npz': 'application/zip', 'arrow': 'application/vnd.apache.arrow.file', 'feather': 'application/vnd.apache.arrow.file', 'hdf5': 'application/x-hdf5', 'yaml': 'application/yaml', 'yml': 'application/yaml', 'toml': 'application/toml', 'proto': 'text/plain', 'pb': 'application/octet-stream', 'avro': 'application/avro', 'rda': 'application/octet-stream', 'rdata': 'application/octet-stream', 'rds': 'application/octet-stream', 'dta': 'application/x-stata-dta', 'sas': 'text/x-sas', 'sas7bdat': 'application/x-sas-data', 'sql': 'application/sql', 'sav': 'application/x-spss-sav', 'mat': 'application/x-matlab-data', 'sqlite': 'application/vnd.sqlite3', 'sqlite3': 'application/vnd.sqlite3', 'db': 'application/vnd.sqlite3', 'parq': 'application/vnd.apache.parquet', 'dockerfile': 'text/plain', 'tf': 'text/plain', 'tfvars': 'text/plain', 'nomad': 'text/plain', 'hcl': 'text/plain', 'kubeconfig': 'application/yaml', 'gradle': 'text/plain', 'nuspec': 'application/xml', 'gemspec': 'text/x-ruby', 'podspec': 'text/x-ruby', 'whl': 'application/zip', 'egg': 'application/zip', 'adoc': 'text/asciidoc', 'asciidoc': 'text/asciidoc', 'org': 'text/org', 'bib': 'text/x-bibtex', 'wiki': 'text/plain', 'rst': 'text/x-rst', 'sol': 'text/x-solidity', 'vy': 'text/x-vyper', 'psd': 'image/vnd.adobe.photoshop', 'psb': 'image/vnd.adobe.photoshop', 'indd': 'application/x-indesign', 'idml': 'application/x-indesign', 'prproj': 'application/x-premiere', 'aep': 'application/x-aftereffects', 'xd': 'application/x-xd', 'dwg': 'application/acad', 'dxf': 'application/dxf', 'skp': 'application/vnd.sketchup.skp', 'blend': 'application/x-blender', 'fbx': 'application/octet-stream', 'step': 'application/step', 'stp': 'application/step', 'iges': 'application/iges', 'igs': 'application/iges', '3ds': 'application/x-3ds', 'max': 'application/x-3dsmax', 'c4d': 'application/x-cinema4d', 'accdb': 'application/msaccess', 'mdb': 'application/msaccess', 'odb': 'application/vnd.oasis.opendocument.database', 'frm': 'application/octet-stream', 'myd': 'application/octet-stream', 'myi': 'application/octet-stream', 'ibd': 'application/octet-stream', 'unity': 'text/plain', 'unitypackage': 'application/gzip', 'uasset': 'application/octet-stream', 'pak': 'application/octet-stream', 'bsp': 'application/octet-stream', 'log': 'text/plain', 'out': 'text/plain', 'tmp': 'application/octet-stream', 'bak': 'application/octet-stream', 'backup': 'application/octet-stream', 'cache': 'application/octet-stream', 'pid': 'text/plain', 'lock': 'text/plain', 'fits': 'application/fits', 'fit': 'application/fits', 'nii': 'application/x-nifti', 'dcm': 'application/dicom', 'pdb': 'chemical/x-pdb', 'ssa': 'text/x-ssa', 'ass': 'text/x-ssa', 'sub': 'text/x-microdvd', 'idx': 'application/octet-stream'}
 
-dict() -> new empty dictionary
-dict(mapping) -> new dictionary initialized from a mapping object's
-    (key, value) pairs
-dict(iterable) -> new dictionary initialized as if via:
-    d = {}
-    for k, v in iterable:
-        d[k] = v
-dict(**kwargs) -> new dictionary initialized with the name=value pairs
-    in the keyword argument list.  For example:  dict(one=1, two=2)
+The extension -> content type table that every lookup reads from.
+
+::: {.doc-text}
+
+Keys are bare, lowercase extensions with no leading dot (`'jpg'`, never `'.jpg'`). Values
+are the content type this library considers canonical for that extension. Read it
+directly when you want to test membership without a fallback getting in the way.
+:::
+
+## Example {.doc-example}
+
+```python
+>>> EXTENSION_TO_CONTENT_TYPE['jpg']
+'image/jpeg'
+>>> 'tar.gz' in EXTENSION_TO_CONTENT_TYPE
+False
+>>> len(EXTENSION_TO_CONTENT_TYPE) > 300
+True
+```
 
 
 ## Shortcut constants
@@ -163,213 +246,182 @@ dict(**kwargs) -> new dictionary initialized with the name=value pairs
 Precomputed content types for very common formats, exposed as module-level attributes.
 
 
-webp
+webp: str = get_content_type('.webp')
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+The content type for `.webp` files: `image/webp`.
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+## Example {.doc-example}
 
-png
+```python
+>>> content_types.webp
+'image/webp'
+```
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+png: str = get_content_type('.png')
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+The content type for `.png` files: `image/png`.
 
-jpg
+## Example {.doc-example}
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+```python
+>>> content_types.png
+'image/png'
+```
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+jpg: str = get_content_type('.jpg')
 
-mp3
+The content type for `.jpg` files: `image/jpeg`.
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+## Example {.doc-example}
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+```python
+>>> content_types.jpg
+'image/jpeg'
+```
 
-json
+mp3: str = get_content_type('.mp3')
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+The content type for `.mp3` files: `audio/mpeg`.
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+## Example {.doc-example}
 
-pdf
+```python
+>>> content_types.mp3
+'audio/mpeg'
+```
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+json: str = get_content_type('.json')
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+The content type for `.json` files: `application/json`.
 
-zip
+## Example {.doc-example}
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+```python
+>>> content_types.json
+'application/json'
+```
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+pdf: str = get_content_type('.pdf')
 
-xml
+The content type for `.pdf` files: `application/pdf`.
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+## Example {.doc-example}
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+```python
+>>> content_types.pdf
+'application/pdf'
+```
 
-csv
+zip: str = get_content_type('.zip')
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+The content type for `.zip` files: `application/zip`.
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+## Example {.doc-example}
 
-md
+```python
+>>> content_types.zip
+'application/zip'
+```
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+xml: str = get_content_type('.xml')
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+The content type for `.xml` files: `application/xml`.
 
-parquet
+## Example {.doc-example}
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+```python
+>>> content_types.xml
+'application/xml'
+```
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+csv: str = get_content_type('.csv')
 
-ipynb
+The content type for `.csv` files: `text/csv`.
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+## Example {.doc-example}
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+```python
+>>> content_types.csv
+'text/csv'
+```
 
-pkl
+md: str = get_content_type('.md')
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+The content type for `.md` files: `text/markdown`.
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+## Example {.doc-example}
 
-yaml
+```python
+>>> content_types.md
+'text/markdown'
+```
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+parquet: str = get_content_type('.parquet')
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+The content type for `.parquet` files: `application/vnd.apache.parquet`.
 
-toml
+## Example {.doc-example}
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+```python
+>>> content_types.parquet
+'application/vnd.apache.parquet'
+```
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+ipynb: str = get_content_type('.ipynb')
 
-sqlite
+The content type for `.ipynb` files: `application/x-ipynb+json`.
 
-str(object='') -> str
-str(bytes_or_buffer[, encoding[, errors]]) -> str
+## Example {.doc-example}
 
-Create a new string object from the given object. If encoding or
-errors is specified, then the object must expose a data buffer
-that will be decoded using the given encoding and error handler.
-Otherwise, returns the result of object.__str__() (if defined)
-or repr(object).
-encoding defaults to 'utf-8'.
-errors defaults to 'strict'.
+```python
+>>> content_types.ipynb
+'application/x-ipynb+json'
+```
+
+pkl: str = get_content_type('.pkl')
+
+The content type for `.pkl` files: `application/octet-stream`.
+
+## Example {.doc-example}
+
+```python
+>>> content_types.pkl
+'application/octet-stream'
+```
+
+yaml: str = get_content_type('.yaml')
+
+The content type for `.yaml` files: `application/yaml`.
+
+## Example {.doc-example}
+
+```python
+>>> content_types.yaml
+'application/yaml'
+```
+
+toml: str = get_content_type('.toml')
+
+The content type for `.toml` files: `application/toml`.
+
+## Example {.doc-example}
+
+```python
+>>> content_types.toml
+'application/toml'
+```
+
+sqlite: str = get_content_type('.sqlite')
+
+The content type for `.sqlite` files: `application/vnd.sqlite3`.
+
+## Example {.doc-example}
+
+```python
+>>> content_types.sqlite
+'application/vnd.sqlite3'
+```
+
 
 
 ----------------------------------------------------------------------

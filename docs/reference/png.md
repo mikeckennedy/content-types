@@ -1,16 +1,12 @@
-## png
-
+# png
 
 The content type for `.png` files: `image/png`.
 
-
-`png: str = get_content_type(`<span class="st">`".png")`\
-</span>
-
+`png: str = get_content_type(".png")`
 
 ## Example
 
 ``` python
 >>> content_types.png
-"image/png"
+'image/png'
 ```

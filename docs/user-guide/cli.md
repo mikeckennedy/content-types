@@ -2,8 +2,7 @@
 
 Sometimes the question is not in your code at all. You are staring at a bucket listing, or a log line, or a colleague's message, and you want to know what `report.parq` is going to be served as without opening a REPL. The package ships a small console script for exactly that moment.
 
-
-# Install
+## Install
 
 Install it as a tool so it is on your path everywhere.
 
@@ -15,8 +14,7 @@ pipx install content-types
 
 Inside a project that already depends on the package the script is on the virtualenv's path, so `uv run content-types ...` works there without a separate install.
 
-
-# Use
+## Use
 
 One argument in, one line out.
 
@@ -33,8 +31,7 @@ content-types data.parquet
 
 The argument goes straight through [get_content_type()](../reference/get_content_type.md#content_types.get_content_type) with its defaults, so the tool inherits the library's manners: case does not matter, a bare extension works with or without the dot, and an unknown extension prints `application/octet-stream` and exits 0. It does the forward lookup only. For the reverse direction, open Python.
 
-
-# Flags and exit codes
+## Flags and exit codes
 
 The script is deliberately tiny, so this table is the whole contract.
 

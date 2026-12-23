@@ -20,24 +20,24 @@
 #### Mapping data
 > The underlying extension -> content-type table (364 entries; keys have no leading dot).
 
-- [EXTENSION_TO_CONTENT_TYPE](https://mkennedy.codes/docs/content-types/reference/EXTENSION_TO_CONTENT_TYPE.html): dict() -> new empty dictionary
+- [EXTENSION_TO_CONTENT_TYPE](https://mkennedy.codes/docs/content-types/reference/EXTENSION_TO_CONTENT_TYPE.html): The extension -> content type table that every lookup reads from
 
 #### Shortcut constants
 > Precomputed content types for very common formats, exposed as module-level attributes.
 
-- [webp](https://mkennedy.codes/docs/content-types/reference/webp.html): str(object='') -> str
-- [png](https://mkennedy.codes/docs/content-types/reference/png.html): str(object='') -> str
-- [jpg](https://mkennedy.codes/docs/content-types/reference/jpg.html): str(object='') -> str
-- [mp3](https://mkennedy.codes/docs/content-types/reference/mp3.html): str(object='') -> str
-- [json](https://mkennedy.codes/docs/content-types/reference/json.html): str(object='') -> str
-- [pdf](https://mkennedy.codes/docs/content-types/reference/pdf.html): str(object='') -> str
-- [zip](https://mkennedy.codes/docs/content-types/reference/zip.html): str(object='') -> str
-- [xml](https://mkennedy.codes/docs/content-types/reference/xml.html): str(object='') -> str
-- [csv](https://mkennedy.codes/docs/content-types/reference/csv.html): str(object='') -> str
-- [md](https://mkennedy.codes/docs/content-types/reference/md.html): str(object='') -> str
-- [parquet](https://mkennedy.codes/docs/content-types/reference/parquet.html): str(object='') -> str
-- [ipynb](https://mkennedy.codes/docs/content-types/reference/ipynb.html): str(object='') -> str
-- [pkl](https://mkennedy.codes/docs/content-types/reference/pkl.html): str(object='') -> str
-- [yaml](https://mkennedy.codes/docs/content-types/reference/yaml.html): str(object='') -> str
-- [toml](https://mkennedy.codes/docs/content-types/reference/toml.html): str(object='') -> str
-- [sqlite](https://mkennedy.codes/docs/content-types/reference/sqlite.html): str(object='') -> str
+- [webp](https://mkennedy.codes/docs/content-types/reference/webp.html): The content type for `.webp` files: `image/webp`
+- [png](https://mkennedy.codes/docs/content-types/reference/png.html): The content type for `.png` files: `image/png`
+- [jpg](https://mkennedy.codes/docs/content-types/reference/jpg.html): The content type for `.jpg` files: `image/jpeg`
+- [mp3](https://mkennedy.codes/docs/content-types/reference/mp3.html): The content type for `.mp3` files: `audio/mpeg`
+- [json](https://mkennedy.codes/docs/content-types/reference/json.html): The content type for `.json` files: `application/json`
+- [pdf](https://mkennedy.codes/docs/content-types/reference/pdf.html): The content type for `.pdf` files: `application/pdf`
+- [zip](https://mkennedy.codes/docs/content-types/reference/zip.html): The content type for `.zip` files: `application/zip`
+- [xml](https://mkennedy.codes/docs/content-types/reference/xml.html): The content type for `.xml` files: `application/xml`
+- [csv](https://mkennedy.codes/docs/content-types/reference/csv.html): The content type for `.csv` files: `text/csv`
+- [md](https://mkennedy.codes/docs/content-types/reference/md.html): The content type for `.md` files: `text/markdown`
+- [parquet](https://mkennedy.codes/docs/content-types/reference/parquet.html): The content type for `.parquet` files: `application/vnd.apache.parquet`
+- [ipynb](https://mkennedy.codes/docs/content-types/reference/ipynb.html): The content type for `.ipynb` files: `application/x-ipynb+json`
+- [pkl](https://mkennedy.codes/docs/content-types/reference/pkl.html): The content type for `.pkl` files: `application/octet-stream`
+- [yaml](https://mkennedy.codes/docs/content-types/reference/yaml.html): The content type for `.yaml` files: `application/yaml`
+- [toml](https://mkennedy.codes/docs/content-types/reference/toml.html): The content type for `.toml` files: `application/toml`
+- [sqlite](https://mkennedy.codes/docs/content-types/reference/sqlite.html): The content type for `.sqlite` files: `application/vnd.sqlite3`

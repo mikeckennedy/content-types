@@ -1,16 +1,12 @@
-## webp
-
+# webp
 
 The content type for `.webp` files: `image/webp`.
 
-
-`webp: str = get_content_type(`<span class="st">`".webp")`\
-</span>
-
+`webp: str = get_content_type(".webp")`
 
 ## Example
 
 ``` python
 >>> content_types.webp
-"image/webp"
+'image/webp'
 ```

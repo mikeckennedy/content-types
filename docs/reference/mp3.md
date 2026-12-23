@@ -1,16 +1,12 @@
-## mp3
-
+# mp3
 
 The content type for `.mp3` files: `audio/mpeg`.
 
-
-`mp3: str = get_content_type(`<span class="st">`".mp3")`\
-</span>
-
+`mp3: str = get_content_type(".mp3")`
 
 ## Example
 
 ``` python
 >>> content_types.mp3
-"audio/mpeg"
+'audio/mpeg'
 ```

@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Build the docs and mirror the static site into the committed repo-root docs/ folder.
 
-Great Docs writes its output to an ephemeral ``great-docs/_site`` directory (gitignored
-and regenerated on every build). The project is hosted by committing the static site to
-a repo-root ``docs/`` folder that the server serves via nginx, so this script runs the
-build and then mirrors ``great-docs/_site`` -> ``docs`` (a full replace).
+The docs sources (great-docs.yml, user_guide/, skills/) live in ``docs-source/``, and Great
+Docs writes its output to an ephemeral ``docs-source/_site`` directory (gitignored and
+regenerated on every build). The project is hosted by committing the static site to a
+repo-root ``docs/`` folder that the server serves via nginx, so this script runs the
+build and then mirrors ``docs-source/_site`` -> ``docs`` (a full replace).
 
 For this package the pyproject dir IS the git root, so REPO_ROOT == PKG_DIR.
 
-Usage:
-    python scripts/build_docs.py        # ideally with the project venv's interpreter
+Run it with a GitHub token. Without one the anonymous API rate limit can silently cost the site
+its changelog page or version badge::
+
+    GH_TOKEN=$(gh auth token) python3 scripts/build_docs.py
 """
 
 from __future__ import annotations
@@ -20,9 +23,9 @@ import sys
 from pathlib import Path
 
 _SCRIPTS = Path(__file__).resolve().parent
-PKG_DIR = _SCRIPTS.parent  # dir with pyproject.toml + great-docs.yml
+PKG_DIR = _SCRIPTS.parent  # dir with pyproject.toml
 REPO_ROOT = PKG_DIR  # package lives at the git root here
-SITE = PKG_DIR / 'great-docs' / '_site'
+SITE = PKG_DIR / 'docs-source' / '_site'
 DEST = REPO_ROOT / 'docs'
 
 # Machine-readable files the site must ship. Great Docs reports success even when
@@ -34,14 +37,26 @@ REQUIRED_OUTPUTS = (
     'skill.md',
     '.well-known/agent-skills/content-types/SKILL.md',
     '.well-known/agent-skills/index.json',
+    'changelog.html',  # missing when the GitHub API rate limit is hit; see the docstring
 )
 
 
 def main() -> int:
-    # Prefer the great-docs that ships next to the interpreter running this script
-    # (i.e. the project venv); fall back to whatever is on PATH.
-    great_docs = Path(sys.executable).with_name('great-docs')
-    cmd = [str(great_docs) if great_docs.exists() else 'great-docs', 'build']
+    # Always the latest Great Docs, never a copy from the project venv. --with-editable installs the
+    # package beside it so it can be imported; without that llms-full.txt is silently skipped.
+    cmd = [
+        'uvx',
+        '--python',
+        '3.14',
+        '--from',
+        'great-docs@latest',
+        '--with-editable',
+        str(PKG_DIR),
+        'great-docs',
+        'build',
+        '--config',
+        'docs-source/great-docs.yml',
+    ]
     if subprocess.run(cmd, cwd=PKG_DIR).returncode != 0:
         return 1
 

@@ -41,3 +41,17 @@
 - [yaml](https://mkennedy.codes/docs/content-types/reference/yaml.html): The content type for `.yaml` files: `application/yaml`
 - [toml](https://mkennedy.codes/docs/content-types/reference/toml.html): The content type for `.toml` files: `application/toml`
 - [sqlite](https://mkennedy.codes/docs/content-types/reference/sqlite.html): The content type for `.sqlite` files: `application/vnd.sqlite3`
+
+### User Guide
+
+- [Getting started](https://mkennedy.codes/docs/content-types/user-guide/getting-started.html)
+- [Unknown extensions](https://mkennedy.codes/docs/content-types/user-guide/unknown-extensions.html)
+- [Reverse lookup](https://mkennedy.codes/docs/content-types/user-guide/reverse-lookup.html)
+- [Command line](https://mkennedy.codes/docs/content-types/user-guide/cli.html)
+- [Compared to mimetypes](https://mkennedy.codes/docs/content-types/user-guide/compared-to-mimetypes.html)
+- [FAQ](https://mkennedy.codes/docs/content-types/user-guide/faq.html)
+
+### Agent Skill and Full Context
+
+- [Agent Skill (SKILL.md)](https://mkennedy.codes/docs/content-types/skill.md): how to use the package, in one page for AI agents
+- [Full Documentation (llms-full.txt)](https://mkennedy.codes/docs/content-types/llms-full.txt): the API reference and guide in one file
